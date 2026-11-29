@@ -30,13 +30,13 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 1 / 2 | 0 / 0 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **12 / 12 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 4 | 0 / 0 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **1 / 1 / 20** |
-| Role C (R3) | 0 / 0 / 1 | 1 / 1 / 1 | 0 / 0 / 3 | 1 / 1 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **2 / 2 / 25** |
+| Role C (R3) | 0 / 0 / 1 | 1 / 1 / 1 | 0 / 1 / 3 | 1 / 1 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **2 / 3 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **2 / 2 / 11** |
-| **Tim** | 14 / 14 / 15 | 5 / 5 / 7 | 1 / 1 / 11 | 2 / 2 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **22 / 22 / 110** |
+| **Tim** | 14 / 14 / 15 | 5 / 5 / 7 | 1 / 2 / 11 | 2 / 2 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **22 / 23 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1.
-Menunggu persetujuan manusia: tidak ada.
+Menunggu persetujuan manusia: C-P3-001.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -160,7 +160,7 @@ Menunggu persetujuan manusia: tidak ada.
 
 ### P3 — Architecture & Technical Specs
 
-- [ ] **C-P3-001** Arsitektur end-to-end + ADR stack · R3 · bukti: — · disetujui: —
+- [x] **C-P3-001** Arsitektur end-to-end + ADR stack · R3 · bukti: branch `c/C-P3-001-architecture`, 2026-11-29; docs/03-specs/architecture/01-architecture.md (11 komponen, semua punya pemilik + tautan ke 06), adr/ADR-001-stack-versions.md, adr/ADR-002-local-cloud-parity.md; dimulai sebelum G2 atas izin Zita (R3) 2026-11-29; query = ASSUMPTION sampai B-P2-001 · disetujui: —
 - [ ] **C-P3-002** Kontrak API v1 (OpenAPI) · R3 · bukti: — · disetujui: —
 - [ ] **C-P3-003** ADR deployment & keamanan (OQ-24–OQ-26) · R3 · bukti: — · disetujui: —
 
