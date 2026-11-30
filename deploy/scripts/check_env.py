@@ -21,7 +21,10 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Optional
+
+# Alias `Validator` di bawah dievaluasi saat runtime (bukan anotasi); `X | None` di situ membuat skrip
+# gagal di Python 3.8/3.9 (diuji 2026-11-30), jadi alias ini sengaja tetap memakai bentuk typing lama.
+from typing import Callable, Optional  # noqa: UP035
 from urllib.parse import urlparse
 
 PLACEHOLDER_RE = re.compile(r"^(your_.*_here|changeme|xxx+|<.*>)$", re.IGNORECASE)
@@ -31,41 +34,41 @@ HEAP_RE = re.compile(r"^([1-9][0-9]*)([MG])$")
 MEM_RE = re.compile(r"^([1-9][0-9]*)([mg])$")
 LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR"}
 
-Validator = Callable[[str], Optional[str]]  # mengembalikan alasan gagal, atau None
+Validator = Callable[[str], Optional[str]]  # noqa: UP045 (lihat di atas); alasan gagal, atau None
 
 
-def _port(v: str) -> Optional[str]:
+def _port(v: str) -> str | None:
     if not v.isdigit() or not 1 <= int(v) <= 65535:
         return "harus bilangan bulat 1–65535"
     return None
 
 
-def _hosts(v: str) -> Optional[str]:
+def _hosts(v: str) -> str | None:
     hosts = [h.strip() for h in v.split(",")]
     if not hosts or any(not HOST_RE.match(h) for h in hosts):
         return "harus daftar hostname/IP dipisah koma, tanpa spasi kosong"
     return None
 
 
-def _keyspace(v: str) -> Optional[str]:
+def _keyspace(v: str) -> str | None:
     if not KEYSPACE_RE.match(v):
         return "harus diawali huruf, hanya huruf/angka/garis bawah, maks 48 karakter"
     return None
 
 
-def _heap(v: str) -> Optional[str]:
+def _heap(v: str) -> str | None:
     if not HEAP_RE.match(v):
         return "format heap JVM, mis. 1G atau 2048M"
     return None
 
 
-def _mem(v: str) -> Optional[str]:
+def _mem(v: str) -> str | None:
     if not MEM_RE.match(v):
         return "format batas memori Compose, mis. 2g atau 4096m"
     return None
 
 
-def _cors(v: str) -> Optional[str]:
+def _cors(v: str) -> str | None:
     for origin in (o.strip() for o in v.split(",")):
         if origin == "*":
             return "wildcard '*' tidak diizinkan (NFR-23)"
@@ -75,19 +78,19 @@ def _cors(v: str) -> Optional[str]:
     return None
 
 
-def _poll(v: str) -> Optional[str]:
+def _poll(v: str) -> str | None:
     if not v.isdigit() or int(v) < 1:
         return "harus bilangan bulat ≥ 1 (menit)"
     return None
 
 
-def _log_level(v: str) -> Optional[str]:
+def _log_level(v: str) -> str | None:
     if v.upper() not in LOG_LEVELS:
         return "harus salah satu: " + ", ".join(sorted(LOG_LEVELS))
     return None
 
 
-def _secret(v: str) -> Optional[str]:
+def _secret(v: str) -> str | None:
     if PLACEHOLDER_RE.match(v):
         return "masih berisi placeholder dari .env.example"
     if any(c.isspace() for c in v):
@@ -98,7 +101,7 @@ def _secret(v: str) -> Optional[str]:
 @dataclass(frozen=True)
 class Spec:
     name: str
-    default: Optional[str]  # None = tidak ada default
+    default: str | None  # None = tidak ada default
     validate: Validator
     secret: bool = False
 
@@ -127,7 +130,7 @@ def parse_env_file(path: Path) -> dict[str, str]:
         if not line or line.startswith("#"):
             continue
         if line.startswith("export "):
-            line = line[len("export "):].lstrip()
+            line = line[len("export ") :].lstrip()
         if "=" not in line:
             raise ValueError(f"baris {lineno}: bukan KEY=VALUE")
         key, value = line.split("=", 1)
@@ -145,7 +148,9 @@ def _to_mib(size: str) -> int:
     return n * 1024 if unit == "g" else n
 
 
-def check(file_values: dict[str, str], environ: dict[str, str], require_firms: bool) -> tuple[list[str], int]:
+def check(
+    file_values: dict[str, str], environ: dict[str, str], require_firms: bool
+) -> tuple[list[str], int]:
     lines: list[str] = []
     failures = 0
     effective: dict[str, str] = {}
@@ -160,7 +165,9 @@ def check(file_values: dict[str, str], environ: dict[str, str], require_firms: b
 
         if value is None or value == "":
             if spec.name == "FIRMS_MAP_KEY" and not require_firms:
-                lines.append(f"WARN  {spec.name}: belum diisi (wajib untuk poller/backfill; pakai --require-firms untuk mewajibkan)")
+                lines.append(
+                    f"WARN  {spec.name}: belum diisi (wajib untuk poller/backfill; pakai --require-firms untuk mewajibkan)"
+                )
             else:
                 lines.append(f"FAIL  {spec.name}: belum diisi")
                 failures += 1
@@ -180,7 +187,9 @@ def check(file_values: dict[str, str], environ: dict[str, str], require_firms: b
 
     heap, mem = effective.get("CASSANDRA_MAX_HEAP"), effective.get("CASSANDRA_MEM_LIMIT")
     if heap and mem and _to_mib(heap) >= _to_mib(mem):
-        lines.append("FAIL  CASSANDRA_MAX_HEAP: harus lebih kecil dari CASSANDRA_MEM_LIMIT (ruang untuk off-heap)")
+        lines.append(
+            "FAIL  CASSANDRA_MAX_HEAP: harus lebih kecil dari CASSANDRA_MEM_LIMIT (ruang untuk off-heap)"
+        )
         failures += 1
 
     for key in sorted(set(file_values) - KNOWN):
@@ -189,17 +198,22 @@ def check(file_values: dict[str, str], environ: dict[str, str], require_firms: b
     return lines, failures
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
-    parser.add_argument("--no-env-file", action="store_true", help="abaikan berkas; hanya environment proses")
+    parser.add_argument(
+        "--no-env-file", action="store_true", help="abaikan berkas; hanya environment proses"
+    )
     parser.add_argument("--require-firms", action="store_true", help="FIRMS_MAP_KEY wajib terisi")
     args = parser.parse_args(argv)
 
     file_values: dict[str, str] = {}
     if not args.no_env_file:
         if not args.env_file.is_file():
-            print(f"ERROR berkas {args.env_file} tidak ada. Jalankan: cp .env.example .env", file=sys.stderr)
+            print(
+                f"ERROR berkas {args.env_file} tidak ada. Jalankan: cp .env.example .env",
+                file=sys.stderr,
+            )
             return 2
         try:
             file_values = parse_env_file(args.env_file)

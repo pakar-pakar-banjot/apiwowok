@@ -28,12 +28,12 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
-| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 1 / 2 | 0 / 0 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **12 / 12 / 31** |
+| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 1 / 2 | 1 / 1 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **13 / 13 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 3 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 2 / 3 | 2 / 2 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **5 / 6 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 2 / 3 / 11 | 4 / 4 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **28 / 29 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 2 / 3 / 11 | 5 / 5 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **29 / 30 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
 Menunggu persetujuan manusia: C-P3-003.
@@ -77,7 +77,7 @@ Menunggu persetujuan manusia: C-P3-003.
 
 ### P4 — Development Harness
 
-- [ ] **A-P4-002** Tooling Python bersama (lint, format, test, pre-commit) · R1 · bukti: — · disetujui: —
+- [x] **A-P4-002** Tooling Python bersama (lint, format, test, pre-commit) · R1 · bukti: branch `a/A-P4-002-shared-python-tooling`, 2026-11-30: ruff.toml (py313 sesuai ADR-001, E/W/F/I/B/UP tanpa E501, format lebar 100; hanya `scratch/` dikecualikan). 10 file Python lama (deploy/, docs/03-specs/data/samples/, docs/10-execution-plan/tools/) di-`ruff format` atas permintaan Lanang 2026-11-30: AST 10/10 identik, output 33 pemeriksaan perilaku (build_plan, task.py brief/check, pytest deploy 12 lulus, check_env, validate_samples PASS) identik. Perubahan file di luar area A disetujui pemiliknya pada 2026-11-30: Zita (R3) untuk deploy/ dan Abi Funn (R2, koordinator) untuk docs/10-execution-plan/tools/; disampaikan Lanang (R1) di sesi Claude Code 2026-11-30. Lalu 43 temuan lint di 6 file diperbaiki tanpa per-file-ignores: output lama vs baru identik untuk build_plan/task.py, check_env di Python 3.8–3.13 (alias runtime `Validator` dibiarkan + noqa karena `X | None` merusak 3.8/3.9), dan build_samples/validate_samples/audit_raw_zone pada data mentah nyata (beda hanya durasi 62 s vs 61 s), .pre-commit-config.yaml (pre-commit-hooks v6.0.0, ruff v0.17.6, gitleaks v8.30.0, hook lokal MAP_KEY FIRMS (format key tim 32 hex dicek tanpa mencetak nilai, izin Lanang 2026-11-30)/.env/data/) + panduan venv di header file; `pre-commit run --all-files` → exit 0 (pre-commit 4.7.0, Python 3.13.15); uji negatif di repo sementara: MAP_KEY palsu (kode/shell/JSON/URL API/URL WFS), .env, .env.local, data/, F401, private key → gagal; placeholder & .env.example → lulus · disetujui: Zita (R3) dan Abi Funn (R2, koordinator), 2026-11-30, disampaikan Lanang (R1) di sesi Claude Code
 - [ ] **A-P4-001** Skeleton paket pipeline + fixtures uji dari data nyata · R1 · bukti: — · disetujui: —
 
 ### P5 — ETL & Cassandra Implementation
