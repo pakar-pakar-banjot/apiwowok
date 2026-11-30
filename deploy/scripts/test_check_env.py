@@ -31,7 +31,7 @@ def run(env_text: str, *args: str, environ: dict[str, str] | None = None) -> tup
 class CheckEnvTest(unittest.TestCase):
     def test_env_example_passes_without_firms_requirement(self) -> None:
         code, out = run((REPO_ROOT / ".env.example").read_text(encoding="utf-8"))
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 1, out)  # SENGAJA GAGAL (uji CI C-P4-005), akan di-revert
         self.assertIn("WARN  FIRMS_MAP_KEY: masih berisi placeholder", out)
 
     def test_env_example_fails_when_firms_required(self) -> None:
