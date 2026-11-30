@@ -14,6 +14,7 @@ Blocking dependency types follow the Definition of Ready (10-phase-gates.md §3)
 Human approval (HA) must be DONE before a task may start, i.e. approved by a human (any team member). Soft (S) and
 Review (R, no longer used: cross-role review is not mandatory) never block.
 """
+
 import re
 
 LINE_RE = re.compile(r"^- \[( |x|X)\] \*\*([ABCDX]-P\d-\d{3}|GATE-[A-Z0-9]+)\*\*(.*)$")
@@ -23,7 +24,13 @@ BLOCKING = ("H", "I", "HA")
 DEP_NAMES = {"H": "Hard", "S": "Soft", "I": "Interface", "R": "Review", "HA": "Human approval"}
 
 ICON = {"DONE": "✅", "REVIEW": "⏳", "ACTIVE": "🔧", "READY": "▶", "BLOCKED": "⛔"}
-LABEL = {"DONE": "SELESAI", "REVIEW": "MENUNGGU PERSETUJUAN", "ACTIVE": "BERJALAN", "READY": "SIAP", "BLOCKED": "TERBLOKIR"}
+LABEL = {
+    "DONE": "SELESAI",
+    "REVIEW": "MENUNGGU PERSETUJUAN",
+    "ACTIVE": "BERJALAN",
+    "READY": "SIAP",
+    "BLOCKED": "TERBLOKIR",
+}
 
 
 def parse_tracker(text):
@@ -36,7 +43,9 @@ def parse_tracker(text):
         fm = FIELDS_RE.search(m.group(3))
         if not fm:
             continue
-        state[m.group(2)] = dict(done=m.group(1) != " ", ev=fm.group(1).strip(), ok=fm.group(2).strip() not in EMPTY)
+        state[m.group(2)] = dict(
+            done=m.group(1) != " ", ev=fm.group(1).strip(), ok=fm.group(2).strip() not in EMPTY
+        )
     return state
 
 
@@ -58,7 +67,11 @@ def classify(nodes, deps_of, state):
             if own in ("DONE", "REVIEW"):
                 out[n] = (own, [])
             else:
-                blockers = [(d, ty, resolve(d)[0]) for d, ty in deps_of(n) if ty in BLOCKING and own_status(state.get(d)) != "DONE"]
+                blockers = [
+                    (d, ty, resolve(d)[0])
+                    for d, ty in deps_of(n)
+                    if ty in BLOCKING and own_status(state.get(d)) != "DONE"
+                ]
                 out[n] = ("BLOCKED" if blockers else own, blockers)
         return out[n]
 

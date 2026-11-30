@@ -27,7 +27,9 @@ sys.path.insert(0, str(HERE))
 import canonical_event as ce
 
 BOUNDARY_DIR = "big_kabkota_2026_06_off0.001"
-BOUNDARY_SHA256 = "0382eeeeb559991a41dbb9ba84d593740c4cea7614703f4c2a93d10495f3e478"  # 05-boundary-sources §4
+BOUNDARY_SHA256 = (
+    "0382eeeeb559991a41dbb9ba84d593740c4cea7614703f4c2a93d10495f3e478"  # 05-boundary-sources §4
+)
 BOUNDARY_VERSION = "BIG-2026-06-g0.001-" + BOUNDARY_SHA256[:12]
 SAMPLE_RUN_ID = "sample-A-P3-001"  # ILUSTRASI: samples are not produced by an ingest run
 PER_BUCKET = 25
@@ -50,11 +52,27 @@ def load_polygons(bdir: pathlib.Path):
         for poly in g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]:
             e = np.vstack(
                 [
-                    np.hstack([np.asarray(r, dtype=np.float64)[:-1, :2], np.asarray(r, dtype=np.float64)[1:, :2]])
+                    np.hstack(
+                        [
+                            np.asarray(r, dtype=np.float64)[:-1, :2],
+                            np.asarray(r, dtype=np.float64)[1:, :2],
+                        ]
+                    )
                     for r in poly
                 ]
             )
-            parts.append((i, e, (e[:, [0, 2]].min(), e[:, [1, 3]].min(), e[:, [0, 2]].max(), e[:, [1, 3]].max())))
+            parts.append(
+                (
+                    i,
+                    e,
+                    (
+                        e[:, [0, 2]].min(),
+                        e[:, [1, 3]].min(),
+                        e[:, [0, 2]].max(),
+                        e[:, [1, 3]].max(),
+                    ),
+                )
+            )
     return feats, parts
 
 
@@ -106,9 +124,14 @@ for src in ce.SOURCES:
     CASES += [
         (
             f"{src}: INSIDE siang",
-            lambda e, s=src: e["source_id"] == s and e["region_status"] == "INSIDE" and e["daynight"] == "D",
+            lambda e, s=src: (
+                e["source_id"] == s and e["region_status"] == "INSIDE" and e["daynight"] == "D"
+            ),
         ),
-        (f"{src}: INSIDE malam, tanggal lokal ≠ tanggal UTC", lambda e, s=src: e["source_id"] == s and _crosses(e)),
+        (
+            f"{src}: INSIDE malam, tanggal lokal ≠ tanggal UTC",
+            lambda e, s=src: e["source_id"] == s and _crosses(e),
+        ),
         (
             f"{src}: OUTSIDE (di luar 38 provinsi)",
             lambda e, s=src: e["source_id"] == s and e["region_status"] == "OUTSIDE",
@@ -124,7 +147,10 @@ CASES += [
     ),
     ("WITA siang", lambda e: e["local_tz"] == "WITA" and e["daynight"] == "D"),
     ("WIT siang", lambda e: e["local_tz"] == "WIT" and e["daynight"] == "D"),
-    ("SP type 1 (gunung api) → NON_VEGETATION_TYPE", lambda e: e["type"] == 1 and e["region_status"] == "INSIDE"),
+    (
+        "SP type 1 (gunung api) → NON_VEGETATION_TYPE",
+        lambda e: e["type"] == 1 and e["region_status"] == "INSIDE",
+    ),
     (
         "SP type 2 (sumber statis darat) → NON_VEGETATION_TYPE",
         lambda e: e["type"] == 2 and e["region_status"] == "INSIDE",
@@ -136,7 +162,10 @@ CASES += [
     ),
     ("confidence l (low)", lambda e: e["confidence_raw"] == "l" and e["region_status"] == "INSIDE"),
     ("frp = 0 → FRP_ZERO", lambda e: "FRP_ZERO" in e["dq_flags"]),
-    ("titik di >1 poligon → MULTI_POLYGON (poligon pertama)", lambda e: "MULTI_POLYGON" in e["dq_flags"]),
+    (
+        "titik di >1 poligon → MULTI_POLYGON (poligon pertama)",
+        lambda e: "MULTI_POLYGON" in e["dq_flags"],
+    ),
     (
         "latitude ditulis FIRMS dalam notasi ilmiah (dekat ekuator, mis. -7e-05)",
         lambda e: 0 < abs(e["latitude"]) < 1e-4,
@@ -169,7 +198,9 @@ def main() -> int:
             if r["n_hits"] not in ("0", "1"):
                 multi.add((r["latitude"], r["longitude"]))
     print(f"phase-1 multi-polygon coordinates: {len(multi)}")
-    n_multi = n_exp = 0  # n_exp: rows whose coordinate FIRMS writes in scientific notation (near equator)
+    n_multi = n_exp = (
+        0  # n_exp: rows whose coordinate FIRMS writes in scientific notation (near equator)
+    )
 
     # 1. Candidates: first PER_BUCKET rows of each bucket, in sorted file / line order.
     buckets: dict[tuple, int] = {}
@@ -218,7 +249,10 @@ def main() -> int:
     # 3. Select one candidate per case.
     used, out = set(), []
     for name, pred in CASES:
-        pick = next(((e, rel, ln) for e, rel, ln in events if e["detection_id"] not in used and pred(e)), None)
+        pick = next(
+            ((e, rel, ln) for e, rel, ln in events if e["detection_id"] not in used and pred(e)),
+            None,
+        )
         if pick is None:
             print(f"NO CANDIDATE for case: {name}", file=sys.stderr)
             return 1
@@ -227,7 +261,8 @@ def main() -> int:
 
     with open(HERE / "canonical-events.sample.jsonl", "w", encoding="utf-8", newline="\n") as fh:
         fh.writelines(
-            json.dumps(e, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n" for _, e, _, _ in out
+            json.dumps(e, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+            for _, e, _, _ in out
         )
     with open(HERE / "canonical-events.sample.cases.csv", "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")

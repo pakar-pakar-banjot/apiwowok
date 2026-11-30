@@ -38,7 +38,12 @@ import canonical_event as ce
 import validate_samples as vs
 
 BBOX = (94.0, -11.5, 141.5, 6.5)  # W,S,E,N of the Phase 1 extraction (DQ-04)
-EXPECTED_DQ08 = {"VIIRS_NOAA20_SP": 0, "VIIRS_NOAA21_SP": 1, "VIIRS_NOAA20_NRT": 1, "VIIRS_NOAA21_NRT": 0}
+EXPECTED_DQ08 = {
+    "VIIRS_NOAA20_SP": 0,
+    "VIIRS_NOAA21_SP": 1,
+    "VIIRS_NOAA20_NRT": 1,
+    "VIIRS_NOAA21_NRT": 0,
+}
 SAMPLE_MOD = 100  # 1% region sample
 
 
@@ -114,7 +119,10 @@ def main() -> int:
                     except ce.RowRejected as x:
                         rejected[(src, x.code)] += 1
                         continue
-                    if not (BBOX[1] <= ev["latitude"] <= BBOX[3] and BBOX[0] <= ev["longitude"] <= BBOX[2]):
+                    if not (
+                        BBOX[1] <= ev["latitude"] <= BBOX[3]
+                        and BBOX[0] <= ev["longitude"] <= BBOX[2]
+                    ):
                         out_bbox += 1
                     if not (w0 <= date.fromisoformat(ev["source_acq_date_utc"]) < w1):
                         out_window += 1
@@ -130,7 +138,10 @@ def main() -> int:
                         dup_ids.append((seen_id[dig[:16]], ref, ev["detection_id"]))
                     else:
                         seen_id[dig[:16]] = ref
-                    raw_key = "|".join(row[k] for k in ("latitude", "longitude", "acq_date", "acq_time", "satellite"))
+                    raw_key = "|".join(
+                        row[k]
+                        for k in ("latitude", "longitude", "acq_date", "acq_time", "satellite")
+                    )
                     rk = hashlib.sha256(raw_key.encode()).digest()[:16]
                     if rk in seen_raw:
                         dup_raw += 1
@@ -152,12 +163,23 @@ def main() -> int:
         for a, b, did in dup_ids:
             ra, rb = rows_by_ref[a], rows_by_ref[b]
             diff = [k for k in ra[2] if ra[2][k] != rb[2][k]]
-            pairs.append({"detection_id": did[:12], "a": f"{ra[0]}:{ra[1]}", "b": f"{rb[0]}:{rb[1]}", "differs": diff})
+            pairs.append(
+                {
+                    "detection_id": did[:12],
+                    "a": f"{ra[0]}:{ra[1]}",
+                    "b": f"{rb[0]}:{rb[1]}",
+                    "differs": diff,
+                }
+            )
         dup_report[src] = {"dup_ids": len(dup_ids), "dup_raw_key": dup_raw, "pairs": pairs}
         if len(dup_ids) != EXPECTED_DQ08[src]:
-            problems.append(f"{src}: {len(dup_ids)} duplicate detection_id, DQ-08 expects {EXPECTED_DQ08[src]}")
+            problems.append(
+                f"{src}: {len(dup_ids)} duplicate detection_id, DQ-08 expects {EXPECTED_DQ08[src]}"
+            )
         if len(dup_ids) != dup_raw:
-            problems.append(f"{src}: detection_id duplicates {len(dup_ids)} != raw-key duplicates {dup_raw}")
+            problems.append(
+                f"{src}: detection_id duplicates {len(dup_ids)} != raw-key duplicates {dup_raw}"
+            )
         del seen_id, seen_raw
         print(f"  {src}: done ({time.time() - t0:.0f}s)", flush=True)
 
@@ -186,7 +208,11 @@ def main() -> int:
         m = manifest[rel]
         prov = {"source_file": rel, "source_file_sha256": m["sha256"],
                 "fetched_at_utc": ce.normalize_utc_timestamp(m["fetched_at_utc"]), "ingest_run_id": "audit"}  # fmt: skip
-        region = None if fi < 0 else (feats[fi]["properties"]["KDPPUM"], feats[fi]["properties"]["WADMPR"], int(nh))
+        region = (
+            None
+            if fi < 0
+            else (feats[fi]["properties"]["KDPPUM"], feats[fi]["properties"]["WADMPR"], int(nh))
+        )
         ev = ce.build_event(src, row, region, bs.BOUNDARY_VERSION, prov)
         if vs.schema_errors(ev, schema) or vs.rule_errors(ev):
             problems.append(f"region sample invalid: {rel}:{line}")
@@ -194,10 +220,14 @@ def main() -> int:
         if "MULTI_POLYGON" in ev["dq_flags"]:
             region_stats["MULTI_POLYGON"] += 1
         if ev["region_status"] == "INSIDE":
-            delta = (date.fromisoformat(ev["local_date"]) - date.fromisoformat(ev["source_acq_date_utc"])).days
+            delta = (
+                date.fromisoformat(ev["local_date"]) - date.fromisoformat(ev["source_acq_date_utc"])
+            ).days
             cross[(ev["local_tz"], ev["daynight"], delta)] += 1
             if delta not in (0, 1) or (delta == 1 and ev["daynight"] != "N"):
-                problems.append(f"unexpected local-date shift {delta} ({ev['daynight']}) at {rel}:{line}")
+                problems.append(
+                    f"unexpected local-date shift {delta} ({ev['daynight']}) at {rel}:{line}"
+                )
         want[(row["latitude"], row["longitude"])] = (region[0] if region else "", int(nh))
     seen, multi = {}, []
     with open(data / "firms" / "profile" / "coord_assign.csv", encoding="utf-8", newline="") as fh:
@@ -209,10 +239,14 @@ def main() -> int:
                 multi.append(k)
     disagree = [k for k, v in want.items() if seen.get(k) != v]
     if disagree:
-        problems.append(f"region disagrees with coord_assign.csv for {len(disagree)} coords, e.g. {disagree[:2]}")
+        problems.append(
+            f"region disagrees with coord_assign.csv for {len(disagree)} coords, e.g. {disagree[:2]}"
+        )
 
     # E. multi-polygon coordinates
-    hl = all_hits(np.array([float(b) for _, b in multi]), np.array([float(a) for a, _ in multi]), parts)
+    hl = all_hits(
+        np.array([float(b) for _, b in multi]), np.array([float(a) for a, _ in multi]), parts
+    )
     same_prov = sum(1 for h in hl if len({feats[i]["properties"]["KDPPUM"] for i in h}) == 1)
     cross_prov = [
         (multi[j], sorted({feats[i]["properties"]["KDPPUM"] for i in h}))
@@ -229,7 +263,9 @@ def main() -> int:
     for src, v in dup_report.items():
         print(f"[B] {src}: duplicate detection_id {v['dup_ids']} (DQ-08 expects {EXPECTED_DQ08[src]}), "
               f"raw-key duplicates {v['dup_raw_key']}; pairs {v['pairs']}")  # fmt: skip
-    print(f"[B] 64-bit prefix: {len(arr)} ids, {uniq64} unique (= ids - duplicates: {uniq64 == len(arr) - n_dup_rows})")
+    print(
+        f"[B] 64-bit prefix: {len(arr)} ids, {uniq64} unique (= ids - duplicates: {uniq64 == len(arr) - n_dup_rows})"
+    )
     print(f"[C] acq_time digits {dict(sorted(time_len.items()))}; latitude decimals {dict(sorted(lat_dec.items()))}; "
           f"coordinate texts with trailing zero {trailing_zero}; outside bbox {out_bbox}; outside window {out_window}")  # fmt: skip
     print(

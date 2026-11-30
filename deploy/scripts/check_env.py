@@ -127,7 +127,7 @@ def parse_env_file(path: Path) -> dict[str, str]:
         if not line or line.startswith("#"):
             continue
         if line.startswith("export "):
-            line = line[len("export "):].lstrip()
+            line = line[len("export ") :].lstrip()
         if "=" not in line:
             raise ValueError(f"baris {lineno}: bukan KEY=VALUE")
         key, value = line.split("=", 1)
@@ -145,7 +145,9 @@ def _to_mib(size: str) -> int:
     return n * 1024 if unit == "g" else n
 
 
-def check(file_values: dict[str, str], environ: dict[str, str], require_firms: bool) -> tuple[list[str], int]:
+def check(
+    file_values: dict[str, str], environ: dict[str, str], require_firms: bool
+) -> tuple[list[str], int]:
     lines: list[str] = []
     failures = 0
     effective: dict[str, str] = {}
@@ -160,7 +162,9 @@ def check(file_values: dict[str, str], environ: dict[str, str], require_firms: b
 
         if value is None or value == "":
             if spec.name == "FIRMS_MAP_KEY" and not require_firms:
-                lines.append(f"WARN  {spec.name}: belum diisi (wajib untuk poller/backfill; pakai --require-firms untuk mewajibkan)")
+                lines.append(
+                    f"WARN  {spec.name}: belum diisi (wajib untuk poller/backfill; pakai --require-firms untuk mewajibkan)"
+                )
             else:
                 lines.append(f"FAIL  {spec.name}: belum diisi")
                 failures += 1
@@ -180,7 +184,9 @@ def check(file_values: dict[str, str], environ: dict[str, str], require_firms: b
 
     heap, mem = effective.get("CASSANDRA_MAX_HEAP"), effective.get("CASSANDRA_MEM_LIMIT")
     if heap and mem and _to_mib(heap) >= _to_mib(mem):
-        lines.append("FAIL  CASSANDRA_MAX_HEAP: harus lebih kecil dari CASSANDRA_MEM_LIMIT (ruang untuk off-heap)")
+        lines.append(
+            "FAIL  CASSANDRA_MAX_HEAP: harus lebih kecil dari CASSANDRA_MEM_LIMIT (ruang untuk off-heap)"
+        )
         failures += 1
 
     for key in sorted(set(file_values) - KNOWN):
@@ -192,14 +198,19 @@ def check(file_values: dict[str, str], environ: dict[str, str], require_firms: b
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
-    parser.add_argument("--no-env-file", action="store_true", help="abaikan berkas; hanya environment proses")
+    parser.add_argument(
+        "--no-env-file", action="store_true", help="abaikan berkas; hanya environment proses"
+    )
     parser.add_argument("--require-firms", action="store_true", help="FIRMS_MAP_KEY wajib terisi")
     args = parser.parse_args(argv)
 
     file_values: dict[str, str] = {}
     if not args.no_env_file:
         if not args.env_file.is_file():
-            print(f"ERROR berkas {args.env_file} tidak ada. Jalankan: cp .env.example .env", file=sys.stderr)
+            print(
+                f"ERROR berkas {args.env_file} tidak ada. Jalankan: cp .env.example .env",
+                file=sys.stderr,
+            )
             return 2
         try:
             file_values = parse_env_file(args.env_file)
