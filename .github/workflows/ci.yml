@@ -1,0 +1,196 @@
+# CI: lint + unit test per komponen (tugas C-P4-005, HD-15, 08-automation-strategy §CI).
+#
+# - Tanpa secret. API FIRMS TIDAK PERNAH dipanggil dari CI (AGENTS.md §4).
+# - Path filter per komponen dihitung di job `changes` (bukan `on.paths`), supaya check `ci-ok` selalu
+#   muncul dan bisa dijadikan required status check: job komponen yang tidak relevan berstatus "skipped".
+# - Push ke main dan run manual menjalankan semua job.
+# - Satu-satunya check yang perlu dijadikan wajib di branch protection: `ci-ok`.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.13" # ADR-001
+  NODE_VERSION: "24.14.1" # ADR-001; sama dengan image web di docker-compose.yml
+  UV_VERSION: "0.11.19"
+  PRE_COMMIT_VERSION: "4.7.0"
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      compose: ${{ steps.filter.outputs.compose }}
+      python: ${{ steps.filter.outputs.python }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: filter
+        name: Hitung komponen yang berubah
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          else
+            files=$(git ls-files) # push ke main / manual: semua
+          fi
+          printf '%s\n' "$files" > "$RUNNER_TEMP/changed.txt"
+          echo "File berubah: $(wc -l < "$RUNNER_TEMP/changed.txt")"
+          hit() { grep -Eq "$1" "$RUNNER_TEMP/changed.txt" && echo true || echo false; }
+          ci='^(\.github/workflows/ci\.yml)$'
+          echo "web=$(hit "^web/|$ci")" >> "$GITHUB_OUTPUT"
+          echo "compose=$(hit "^(docker-compose[^/]*\.ya?ml|db/docker/|deploy/|\.env\.example)|$ci")" >> "$GITHUB_OUTPUT"
+          # Komponen Python yang berubah, sebagai array JSON untuk matrix.
+          py='[]'
+          for c in deploy pipeline api db; do
+            if [ "$(hit "^$c/|^(pyproject\.toml|ruff\.toml)$|$ci")" = true ]; then
+              py=$(echo "$py" | jq -c --arg c "$c" '. + [$c]')
+            fi
+          done
+          echo "python=$py" >> "$GITHUB_OUTPUT"
+          echo "python=$py"
+
+  pre-commit:
+    name: lint (pre-commit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: python -m pip install "pre-commit==${PRE_COMMIT_VERSION}"
+      # Hook yang sama dengan lokal: ruff, ruff-format, gitleaks, larangan .env/data/MAP_KEY, dll.
+      - run: pre-commit run --all-files --show-diff-on-failure --color always
+      - name: Larangan ALLOW FILTERING (08-automation-strategy)
+        run: |
+          if git grep -n -I -i "ALLOW FILTERING" -- api pipeline db ':!*.md'; then
+            echo "::error::ALLOW FILTERING dilarang di kode/CQL (lihat temuan di atas)."
+            exit 1
+          fi
+
+  python:
+    name: python (${{ matrix.component }})
+    needs: changes
+    if: needs.changes.outputs.python != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        component: ${{ fromJSON(needs.changes.outputs.python) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/uv.lock', matrix.component)) }}
+      - name: Unit test
+        env:
+          C: ${{ matrix.component }}
+        run: |
+          set -euo pipefail
+          if [ -f "$C/pyproject.toml" ]; then
+            # Komponen berpaket: dependensi wajib di-lock (NFR-30, ADR-001).
+            if [ ! -f "$C/uv.lock" ]; then
+              echo "::error::$C/pyproject.toml ada tetapi $C/uv.lock tidak ada (NFR-30: dependensi wajib di-lock)."
+              exit 1
+            fi
+            python -m pip install "uv==${UV_VERSION}"
+            cd "$C"
+            uv sync --locked --python "$PYTHON_VERSION"
+            set +e; uv run --locked pytest; rc=$?; set -e
+            if [ "$rc" -eq 5 ]; then echo "::notice::$C: belum ada test (pytest exit 5)."; exit 0; fi
+            exit "$rc"
+          fi
+          # Tanpa pyproject: skrip stdlib; jalankan unittest di setiap folder yang punya test_*.py.
+          dirs=$(find "$C" -name 'test_*.py' -not -path '*/node_modules/*' -exec dirname {} \; | sort -u)
+          if [ -z "$dirs" ]; then echo "::notice::$C: belum ada test."; exit 0; fi
+          for d in $dirs; do
+            echo "== unittest $d"
+            python -I -m unittest discover -s "$d" -p 'test_*.py' -v
+          done
+
+  web:
+    name: web (lint, format, test, build)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build # tsc -b && vite build
+
+  compose:
+    name: compose & env
+    needs: changes
+    if: needs.changes.outputs.compose == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # .env.example harus lolos validator (FIRMS_MAP_KEY placeholder hanya WARN). Tidak ada .env di CI.
+      - run: python -I deploy/scripts/check_env.py --env-file .env.example
+      - name: docker compose config
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          rm .env
+
+  ci-ok:
+    name: ci-ok
+    needs: [changes, pre-commit, python, web, compose]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Semua job lulus atau dilewati
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if echo "$RESULTS" | jq -e 'any(.[]; . == "failure" or . == "cancelled")' > /dev/null; then
+            echo "::error::Ada job CI yang gagal atau dibatalkan."
+            exit 1
+          fi
