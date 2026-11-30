@@ -33,15 +33,30 @@ Tim menyetujui semua rekomendasi di bawah pada 2026-11-19 (D1). Keputusan disamp
 
 | ID | Keputusan | Pemilik usulan | Rekomendasi | Diputuskan |
 |---|---|---|---|---|
-| HD-12 | Default tampilan confidence (OQ-09) | R1 + R4 | Di A-P2-001 | |
-| HD-13 | Target angka NFR (latensi API, batas titik peta, ambang kesegaran) | R3 | Di C-P2-001 | |
+| HD-12 | Default tampilan confidence (OQ-09) | R1 + R4 | Di A-P2-001 | **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G2, 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30):** semua kelas (`l`+`n`+`h`), filter confidence menonjol (KEP-01, SEM-04) |
+| HD-13 | Target angka NFR (latensi API, batas titik peta, ambang kesegaran) | R3 | Di C-P2-001 | **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G2, 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30):** enam butir [NFR §11](../02-requirements/02-non-functional-requirements.md#11-keputusan-yang-dibutuhkan-di-g2-hd-13) sesuai usulan: p95 per endpoint (§3), batas titik 2.000/5.000, rentang maks 7 hari, ambang 18/30 jam, keamanan minimum (§7), rate limit *Should* 60 req/menit/IP. Angka tetap `RECOMMENDATION` sampai dikalibrasi (C-P5, B-P5-007) |
 | HD-14 | Tooling frontend: TypeScript, library chart, alat E2E | R4 | TypeScript + Vitest + Playwright; library chart dipilih di ADR-001 | |
 | HD-15 | CI memakai GitHub Actions di repo privat (kuota menit) | R3 | Ya, dengan path filter | |
 | HD-17 | Mode akses Codex (CLI lokal di worktree vs cloud dengan akses repo) | Tim | CLI lokal di worktree, hanya-baca untuk review | |
 | HD-18 | Repo privat (NA-05) + branch protection `main` | Tim | Privat; PR wajib; 1 approval; CI hijau | |
 | HD-19 | Kanal komunikasi & standup (NA-06) | R4 | Standup asinkron harian (kemarin / hari ini / hambatan) di satu kanal | |
-| HD-20 | Urutan descoping (dikunci di D-P2-003) | R4 | Should Fase 7 → Should Fase 6 → kab/kota → B-P4-002 | |
+| HD-20 | Urutan descoping (dikunci di D-P2-003) | R4 | Should Fase 7 → Should Fase 6 → kab/kota → B-P4-002 | **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G2, 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30):** urutan potong 1–4 sesuai [MVP lock §3](../02-requirements/03-mvp-lock.md#3-urutan-descoping-recommendation): B-P4-002 → Should Fase 6 (C-P6-010, D-P6-008) → B-P7-003 → A-P7-003; MVP = 27 FR Must + 5 FR Should |
 | HD-21 | *Grid assignment* / query viewport peta | R2 | Tidak di MVP; peta per provinsi + tanggal (C-11) | |
+
+## Diputuskan di G2 (2026-11-29)
+
+Keputusan Fase 2 yang belum punya ID HD (KEP-xx dari [semantik data §3](../03-specs/data/01-data-semantics.md#3-keputusan-yang-butuh-persetujuan-g2), Q-xx dari [FR §5](../02-requirements/01-functional-requirements.md#5-keputusan-yang-dibutuhkan--g2)). Tim 4/4 (Lanang, Abi Funn, Zita, Abigail) menyetujui **semua rekomendasi** pada 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30), lalu dicatat agen (X-P2-901). HD-12, HD-13, dan HD-20 di tabel atas diputuskan pada saat yang sama.
+
+| ID | Keputusan | Asal | Diputuskan |
+|---|---|---|---|
+| HD-29 | Agregat nasional dan `OUTSIDE` | KEP-02, Q-4 | Total nasional = jumlah 38 provinsi, tanpa `OUTSIDE`; `OUTSIDE` hanya di raw zone dan tampil terpisah; poligon pertama untuk titik di >1 poligon; tanggal lokal per provinsi |
+| HD-30 | Filter tipe di rentang campuran SP+NRT | KEP-03 | Opsi A: filter tipe dinonaktifkan untuk rentang yang memuat NRT, tersedia untuk rentang seluruhnya SP |
+| HD-31 | Default satelit | KEP-04 | NOAA-20 saja; gabungan opsional = penjumlahan dengan peringatan, tanpa union/dedup |
+| HD-32 | Ranking dan pemotongan titik peta | KEP-05, Q-3 | Ranking absolut; per luas = *Could*, tidak di MVP; titik terpotong urut `frp` menurun, lalu `acq_datetime_utc` menurun, lalu `detection_id` naik |
+| HD-33 | Periode default halaman ringkasan | Q-1 | (a) 30 hari terakhir |
+| HD-34 | Granularitas default timeline | Q-2 | (c) otomatis: harian bila ≤ 90 hari, bulanan bila lebih |
+| HD-35 | Prioritas filter tipe non-vegetasi (FR-10) | Q-5 | (b) *Should* |
+| HD-36 | Mode backfill dipetakan ke fitur #12 (FR-21) | Q-6 | (a) setuju, tanpa CR charter |
 
 ## Dibutuhkan ≤ D12 (2026-11-30)
 
