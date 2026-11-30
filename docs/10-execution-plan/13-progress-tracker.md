@@ -30,10 +30,10 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 2 / 2 | 1 / 1 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **13 / 14 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 3 / 20** |
-| Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 3 | 2 / 2 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **5 / 5 / 25** |
+| Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **7 / 7 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 2 / 3 / 11 | 5 / 5 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **29 / 30 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 3 / 4 / 11 | 6 / 6 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **31 / 32 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
 Menunggu persetujuan manusia: A-P3-002.
@@ -162,13 +162,13 @@ Menunggu persetujuan manusia: A-P3-002.
 
 - [x] **C-P3-001** Arsitektur end-to-end + ADR stack · R3 · bukti: branch `c/C-P3-001-architecture`, 2026-11-29; docs/03-specs/architecture/01-architecture.md (11 komponen, semua punya pemilik + tautan ke 06), adr/ADR-001-stack-versions.md, adr/ADR-002-local-cloud-parity.md; dimulai sebelum G2 atas izin Zita (R3) 2026-11-29; query = ASSUMPTION sampai B-P2-001 · disetujui: Abigail (R4), 2026-11-30, approve PR #25 di GitHub
 - [ ] **C-P3-002** Kontrak API v1 (OpenAPI) · R3 · bukti: — · disetujui: —
-- [ ] **C-P3-003** ADR deployment & keamanan (OQ-24–OQ-26) · R3 · bukti: — · disetujui: —
+- [x] **C-P3-003** ADR deployment & keamanan (OQ-24–OQ-26) · R3 · bukti: branch `c/C-P3-003-deployment-security-adr`, 2026-11-30: ADR-003-deployment.md (OQ-23/24/25: VM tunggal self-managed, poller di VM, backfill dari salinan raw zone; kriteria K1–K6; biaya Azure B2as_v2 ±$24,66/10 hari dari Azure Retail Prices API) + ADR-004-security.md (17 kontrol SEC-01…17, 14 Must / 3 Should; cek skrip: 17/17 punya verifikasi); keputusan HD-16 menunggu manusia · disetujui: Lanang (R1), 2026-11-30, approve PR #31 di GitHub
 
 ### P4 — Development Harness
 
 - [x] **C-P4-001** Kerangka repo + CODEOWNERS + template PR · R3 · bukti: branch `c/C-P4-001-repo-skeleton`, commit c6e3a55, 2026-11-25; CODEOWNERS mencakup 29/29 path matriks (skrip cek: MISSING=0); template PR + DoD; README api/ dan deploy/; README peran lain tidak dibuat (di luar area, scope exit 1). handle CODEOWNERS R1/R2/R4 diisi 2026-11-26 (@r3gulus-4rcturus, @Benhanan14406, @namarabigail); PR #8 · disetujui: Abigail (R4), 2026-11-26, approve PR #8 di GitHub
 - [x] **C-P4-004** Docker Compose dasar + validasi environment · R3 · bukti: branch `c/C-P4-004-compose-env-check`, 2026-11-30: docker-compose.yml (cassandra via `extends` fragmen B-P4-001 + port 127.0.0.1, db-init keyspace idempoten, api placeholder /health+/ready, web dev Vite), .env.example (11 variabel), deploy/scripts/check_env.py (tanpa mencetak nilai) + 12 unit test lulus; `docker compose down -v && docker compose up -d --wait` → exit 0 dalam 102 s, cassandra/api/web healthy, db-init Exited (0) (laptop R3; image sudah ter-cache; web butuh CA antivirus AVG lewat override lokal tak di-commit, lihat deploy/README §3) · disetujui: Abigail (R4), 2026-11-30, approve PR #28 di GitHub
-- [ ] **C-P4-005** CI: lint + unit test per komponen · R3 · bukti: — · disetujui: —
+- [x] **C-P4-005** CI: lint + unit test per komponen · R3 · bukti: PR #35, 2026-11-30: `.github/workflows/ci.yml` (tanpa secret, tanpa FIRMS): path filter per komponen di job `changes`, job `lint (pre-commit)` + larangan ALLOW FILTERING, `python (<komponen>)` matrix deploy/pipeline/api/db (pyproject → wajib uv.lock + pytest; tanpa pyproject → unittest), `web` Node 24.14.1 (npm ci, lint, format:check, test, build), `compose & env` (check_env .env.example + compose config), agregator `ci-ok`; cache pip/pre-commit, npm, uv. Run 46408219630 hijau (deploy 12 test OK); commit uji 03e5575 (test sengaja salah) → run 46409864042 `python (deploy)` FAIL + `ci-ok` FAIL; revert 03f52b6 → run 46410107169 hijau. Langkah 3 (required check `ci-ok`) butuh admin repo, instruksi di PR · disetujui: Lanang (R1), 2026-11-30, approve PR #35 di GitHub
 
 ### P6 — Backend & Frontend Implementation
 
