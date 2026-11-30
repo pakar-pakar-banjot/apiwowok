@@ -19,7 +19,9 @@ import socket
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-CASSANDRA_HOSTS = [h.strip() for h in os.environ.get("CASSANDRA_HOSTS", "cassandra").split(",") if h.strip()]
+CASSANDRA_HOSTS = [
+    h.strip() for h in os.environ.get("CASSANDRA_HOSTS", "cassandra").split(",") if h.strip()
+]
 CASSANDRA_PORT = int(os.environ.get("CASSANDRA_PORT", "9042"))
 API_PORT = int(os.environ.get("API_PORT", "8000"))
 
@@ -54,7 +56,14 @@ class Handler(BaseHTTPRequestHandler):
     def _error(self, status: int, code: str, message: str) -> None:
         self._send(
             status,
-            {"error": {"code": code, "message": message, "details": {}, "request_id": uuid.uuid4().hex}},
+            {
+                "error": {
+                    "code": code,
+                    "message": message,
+                    "details": {},
+                    "request_id": uuid.uuid4().hex,
+                }
+            },
         )
 
     def do_GET(self) -> None:  # noqa: N802 (nama metode dari http.server)
