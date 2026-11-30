@@ -30,10 +30,10 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 1 / 2 | 0 / 0 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **12 / 12 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 3 / 20** |
-| Role C (R3) | 0 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 3 | 2 / 2 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **3 / 4 / 25** |
+| Role C (R3) | 0 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 3 | 2 / 2 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **4 / 5 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 14 / 15 / 15 | 7 / 7 / 7 | 1 / 1 / 11 | 4 / 4 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **26 / 27 / 110** |
+| **Tim** | 14 / 15 / 15 | 7 / 7 / 7 | 2 / 2 / 11 | 4 / 4 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **27 / 28 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
 Menunggu persetujuan manusia: C-P1-001.
@@ -160,7 +160,7 @@ Menunggu persetujuan manusia: C-P1-001.
 
 ### P3 — Architecture & Technical Specs
 
-- [ ] **C-P3-001** Arsitektur end-to-end + ADR stack · R3 · bukti: — · disetujui: —
+- [x] **C-P3-001** Arsitektur end-to-end + ADR stack · R3 · bukti: branch `c/C-P3-001-architecture`, 2026-11-29; docs/03-specs/architecture/01-architecture.md (11 komponen, semua punya pemilik + tautan ke 06), adr/ADR-001-stack-versions.md, adr/ADR-002-local-cloud-parity.md; dimulai sebelum G2 atas izin Zita (R3) 2026-11-29; query = ASSUMPTION sampai B-P2-001 · disetujui: Abigail (R4), 2026-11-30, approve PR #25 di GitHub
 - [ ] **C-P3-002** Kontrak API v1 (OpenAPI) · R3 · bukti: — · disetujui: —
 - [ ] **C-P3-003** ADR deployment & keamanan (OQ-24–OQ-26) · R3 · bukti: — · disetujui: —
 
