@@ -120,7 +120,7 @@ Implikasi untuk alur kerja (OQ-27, masukan ADR-002):
 
 | Item | Cara menutup | Tugas |
 |---|---|---|
-| Harga per jam Azure `B2as_v2` / `B4as_v2` | Azure Pricing Calculator, region Southeast Asia | C-P3-003 (ADR-003) |
+| ~~Harga per jam Azure `B2as_v2` / `B4as_v2`~~ **Ditutup 2026-11-30:** Linux Southeast Asia $0,0944/jam / $0,189/jam (Azure Retail Prices API, `VERIFIED`) | Lihat [ADR-003 §3](adr/ADR-003-deployment.md#3-kriteria-pemilihan-penyedia-masukan-hd-16) | C-P3-003 |
 | Akun cloud, kartu, batas biaya, dan laptop Lanang & Abi | Jawaban anggota | C-P1-001 (pembaruan dokumen ini) |
 | Versi Java di image `cassandra:5.0.9` | `docker run --rm cassandra:5.0.9 java -version` | C-P4-004 |
 | Dukungan arm64 image `cassandra:5.0.9` (Oracle A1) | Docker Hub manifest | Bila opsi B dipilih |
