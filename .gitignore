@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Override Compose lokal per mesin (mis. CA antivirus), lihat deploy/README.md §3
+docker-compose.override.yml
 
 # Local data (raw downloads, profiling outputs): abaikan semua direktori bernama data/ ...
 data/

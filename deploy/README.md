@@ -1,6 +1,64 @@
 # deploy
 
-> Maintainer: Role C (R3, Zita) (deploy). Dibuat di C-P4-001 sebagai kerangka; belum ada isi.
-> Kepemilikan: [07-file-ownership-matrix](../docs/10-execution-plan/07-file-ownership-matrix.md).
+> Maintainer: Role C (R3, Zita). Kepemilikan: [07-file-ownership-matrix](../docs/10-execution-plan/07-file-ownership-matrix.md).
 
 Skrip environment, smoke E2E, dan konfigurasi cloud. **Tanpa secret.**
+
+| Path | Isi | Tugas |
+|---|---|---|
+| [`../docker-compose.yml`](../docker-compose.yml) | Stack dev lokal: `cassandra`, `db-init`, `api` (placeholder), `web` | C-P4-004 |
+| [`../.env.example`](../.env.example) | Daftar variabel environment, placeholder saja | C-P4-004 |
+| [`scripts/check_env.py`](scripts/check_env.py) | Validasi `.env` tanpa mencetak nilai | C-P4-004 |
+| [`scripts/test_check_env.py`](scripts/test_check_env.py) | Unit test skrip di atas | C-P4-004 |
+| [`placeholder/api_placeholder.py`](placeholder/api_placeholder.py) | Service `api` sementara (`/health`, `/ready`) sampai C-P6-001 | C-P4-004 |
+
+## 1. Menjalankan stack lokal
+
+```bash
+cp .env.example .env
+python deploy/scripts/check_env.py
+docker compose up -d --wait
+docker compose ps -a        # cassandra/api/web: healthy; db-init: Exited (0)
+```
+
+- `--wait` membuat perintah gagal (exit ≠ 0) bila ada service yang tidak healthy.
+- Urutan start dijaga `depends_on`: `cassandra` healthy → `db-init` selesai (exit 0) → `api`. `web` berjalan sendiri.
+- `db-init` membuat keyspace `nusafire_dev` dari [`db/docker/init-dev-keyspace.cql`](../db/docker/init-dev-keyspace.cql) (milik R2) secara idempoten; aman dijalankan ulang di setiap `up`.
+- Service `cassandra` memakai fragmen R2 [`db/docker/docker-compose.cassandra.yml`](../db/docker/docker-compose.cassandra.yml) lewat `extends`. Yang ditimpa di sini hanya port (`127.0.0.1`, NFR-21) dan profil memori lewat env (ADR-002).
+- `!override` pada `ports` butuh Docker Compose ≥ 2.24.
+
+## 2. Variabel environment
+
+Prioritas sama dengan Docker Compose: environment shell > `.env` > default di `docker-compose.yml`. Semua variabel kecuali `FIRMS_MAP_KEY` punya default dev, jadi `.env` boleh hanya berisi `FIRMS_MAP_KEY`.
+
+| Variabel | Default | Dipakai oleh | Aturan cek |
+|---|---|---|---|
+| `FIRMS_MAP_KEY` | — (rahasia) | poller/backfill (Fase 5) | Bukan placeholder, tanpa spasi. Hanya WARN, kecuali dengan `--require-firms` |
+| `CASSANDRA_HOSTS` | `cassandra` | api, pipeline | Daftar hostname dipisah koma |
+| `CASSANDRA_KEYSPACE` | `nusafire_dev` | api, pipeline | Nama keyspace Cassandra yang sah (≤ 48 karakter) |
+| `CASSANDRA_PORT` | `9042` | port host untuk cqlsh/driver di laptop | 1–65535 |
+| `CASSANDRA_MAX_HEAP` | `1G` | cassandra | `<n>M` / `<n>G`, harus < `CASSANDRA_MEM_LIMIT` |
+| `CASSANDRA_MEM_LIMIT` | `2g` | cassandra | `<n>m` / `<n>g` |
+| `API_PORT` | `8000` | api (port host) | 1–65535 |
+| `API_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | api (C-P6-001) | Origin http(s), tanpa `*` (NFR-23) |
+| `WEB_PORT` | `5173` | web (port host) | 1–65535 |
+| `POLL_INTERVAL_MINUTES` | `15` | poller (Fase 5) | Bilangan bulat ≥ 1 |
+| `LOG_LEVEL` | `INFO` | api, pipeline | `DEBUG`/`INFO`/`WARNING`/`ERROR` |
+
+Profil memori Cassandra (ADR-002): **dev** `1G`/`2g` (default) dan **aplikasi** `2G`/`4g`, untuk cloud dan pengukuran NFR-34.
+
+`check_env.py` hanya mencetak nama variabel dan alasan, tidak pernah nilainya. Kode keluar `0` OK, `1` ada FAIL, `2` berkas tidak ada atau tidak terbaca. Opsi: `--env-file <path>`, `--no-env-file` (hanya environment proses, untuk CI), `--require-firms`. Test: `python -m unittest discover -s deploy/scripts`.
+
+## 3. Pemecahan masalah
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| `web` exit 1, log npm `UNABLE_TO_VERIFY_LEAF_SIGNATURE` / `Exit handler never called!` | Antivirus/proxy memeriksa HTTPS dengan CA sendiri (mis. "AVG Web/Mail Shield"). Windows memercayainya, container tidak | Matikan fitur pemindaian HTTPS antivirus, **atau** ekspor CA itu ke berkas `.pem` lalu buat `docker-compose.override.yml` lokal (jangan di-commit) yang me-mount berkas itu ke service `web` dan menyetel `NODE_EXTRA_CA_CERTS`. Jangan mematikan verifikasi TLS (`strict-ssl=false`) |
+| Port sudah dipakai | Container Cassandra B-P4-001 (`docker compose -f db/docker/...`) atau aplikasi lain masih jalan | `docker compose -f db/docker/docker-compose.cassandra.yml down`, atau ganti `CASSANDRA_PORT`/`API_PORT`/`WEB_PORT` di `.env` |
+| `cassandra` lama tidak healthy / restart | RAM tidak cukup | Tutup aplikasi lain. Laptop < 8 GB RAM tidak disarankan menjalankan stack penuh (ADR-002) |
+
+## 4. Batasan saat ini
+
+- `api` masih placeholder stdlib: hanya `/health` (liveness) dan `/ready` (cek TCP ke Cassandra). Diganti `build: ./api` di C-P6-001.
+- Service `poller`/`pipeline` belum ada (Fase 5, R1). Skema tabel menyusul di B-P3-002/B-P5.
+- `web` adalah server dev Vite, bukan build statis produksi. Override cloud (`docker-compose.cloud.yml`: proxy HTTPS, tanpa port selain 80/443) menyusul setelah ADR-003/004 (C-P3-003).
