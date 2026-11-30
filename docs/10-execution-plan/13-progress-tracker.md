@@ -73,7 +73,7 @@ Menunggu persetujuan manusia: tidak ada.
 ### P3 — Architecture & Technical Specs
 
 - [x] **A-P3-001** Kontrak canonical event v1 + sampel record · R1 · bukti: PR #16 (branch `a/A-P3-001-canonical-event-contract`), 2026-11-26: docs/03-specs/data/02-canonical-event-contract.md (v1.0.0) + 26 sampel nyata + JSON Schema; `validate_samples.py` PASS (schema/rules/coverage/selftest 34/edge 156/trace); `audit_raw_zone.py` PASS pada 2.705.905 baris (0 ditolak, DQ-08 cocok); CE-01…CE-09 disetujui R1 2026-11-26. Konfirmasi R2 (pemetaan CQL tiap field + CE-01/03/04) tercakup dalam persetujuan Abi Funn; di-merge Zita (R3) via PR #16, 2026-11-28 (merge 40efcb1) · disetujui: Lanang (R1) & Abi Funn (R2), 2026-11-28, grup WA tim (dicatat atas pernyataan Lanang di sesi Claude Code, 2026-11-29)
-- [ ] **A-P3-002** Spesifikasi ETL (dua mode) · R1 · bukti: — · disetujui: —
+- [ ] **A-P3-002** Spesifikasi ETL (dua mode) · R1 · bukti: draf 2026-11-30 (branch `a/A-P3-002-etl-spec`): docs/03-specs/data/03-etl-spec.md v1.0.0, tahap S1–S8 dengan input/output/kegagalan, idempotensi terukur I-1…I-5; menunggu persetujuan R1 atas ETL-01…ETL-10 dan konfirmasi antarmuka writer oleh R2 · disetujui: —
 
 ### P4 — Development Harness
 
