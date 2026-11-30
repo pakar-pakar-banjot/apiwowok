@@ -2,6 +2,8 @@
 # deteksi secret, larangan file besar, `.env`, dan `data/`.
 # Hook tidak boleh dilewati (`git commit --no-verify`) tanpa izin manusia.
 #
+# Panduan lengkap (istilah, aturan gaya, cara memperbaiki kegagalan): pipeline/README.md
+#
 # PANDUAN VENV (Python 3.13 sesuai ADR-001; laptop boleh 3.11–3.13, image & CI memakai 3.13)
 #
 #   Dengan uv (disarankan; uv bisa mengunduh Python 3.13 sendiri):
