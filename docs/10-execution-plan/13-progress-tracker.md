@@ -29,13 +29,13 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 1 / 2 | 0 / 0 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **12 / 12 / 31** |
-| Role B (R2) | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 4 | 0 / 0 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **1 / 1 / 20** |
+| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 3 / 20** |
 | Role C (R3) | 0 / 0 / 1 | 1 / 1 / 1 | 0 / 1 / 3 | 1 / 1 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **2 / 3 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
-| Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **2 / 2 / 11** |
-| **Tim** | 14 / 14 / 15 | 5 / 5 / 7 | 1 / 2 / 11 | 2 / 2 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **22 / 23 / 110** |
+| Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
+| **Tim** | 14 / 14 / 15 | 7 / 7 / 7 | 1 / 2 / 11 | 3 / 3 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **25 / 26 / 110** |
 
-Gerbang disetujui: GATE-EP, GATE-G1.
+Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
 Menunggu persetujuan manusia: C-P3-001.
 <!-- progress:summary:end -->
 
@@ -43,7 +43,7 @@ Menunggu persetujuan manusia: C-P3-001.
 
 - [x] **GATE-EP** Persetujuan rencana eksekusi (dokumen ini) + penetapan anggota/peran · bukti: rencana `docs/10-execution-plan/` + keputusan [12](12-human-decision-register.md), 2026-11-19 · disetujui: tim (semua rekomendasi HD-01–07, HD-22–24), 2026-11-19, disampaikan di sesi Claude Code; dicatat di STATUS.md §8
 - [x] **GATE-G1** G1 — dataset, periode (OQ-05), batas provinsi (OQ-07), aturan NRT/SP, aturan DQ · bukti: paket G1 docs/01-dataset/07-dataset-recommendation.md; keputusan di 12 (HD-08…HD-11) + STATUS §3/§8; CR-03 diterapkan · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-11-22; suara Zita & Abigail disampaikan Lanang di sesi Claude Code
-- [ ] **GATE-G2** G2 — requirements, NFR, semantik data, MVP terkunci · bukti: — · disetujui: —
+- [x] **GATE-G2** G2 — requirements, NFR, semantik data, MVP terkunci · bukti: paket G2 = D-P2-001…003, C-P2-001, A-P2-001, B-P2-001 (semua ✅); keputusan di 12 (HD-12, HD-13, HD-20, HD-29…HD-36) + STATUS §1/§6/§8 (X-P2-901) · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30)
 - [ ] **GATE-G3** G3 — kontrak canonical event, access patterns, model data, OpenAPI, UI spec, ADR · bukti: — · disetujui: —
 - [ ] **GATE-G4** G4 — harness: repo, AGENTS.md, Compose, CI hijau · bukti: — · disetujui: —
 - [ ] **GATE-G5** G5 — ETL dua mode + Cassandra berisi data nyata, test DB & ETL lulus · bukti: — · disetujui: —
@@ -113,7 +113,7 @@ Menunggu persetujuan manusia: C-P3-001.
 
 ### P2 — Requirements Engineering
 
-- [ ] **B-P2-001** Kebutuhan query aplikasi (Q-xx) · R2 · bukti: — · disetujui: —
+- [x] **B-P2-001** Kebutuhan query aplikasi (Q-xx) · R2 · bukti: docs/03-specs/database/01-query-requirements.md (Q-01..Q-08, matriks lengkap 32/32 FR, 2026-11-28) · disetujui: Zita (R3), 2026-11-29, review PR #22 (dinyatakan di sesi Claude Code)
 
 ### P3 — Architecture & Technical Specs
 
@@ -124,7 +124,7 @@ Menunggu persetujuan manusia: C-P3-001.
 
 ### P4 — Development Harness
 
-- [ ] **B-P4-001** Konfigurasi Cassandra single-node untuk dev · R2 · bukti: — · disetujui: —
+- [x] **B-P4-001** Konfigurasi Cassandra single-node untuk dev · R2 · bukti: db/docker/, db/scripts/, db/README.md; wait-for-cassandra.sh exit 0 (63s), Heap 1024.00 MB, cqlsh describe keyspaces OK (2026-11-26) · disetujui: Zita (R3), 2026-11-29, approve PR #21 di GitHub
 - [ ] **B-P4-002** Smoke test 3 node di laptop (dokumen 07 §4) (Should) · R2 · bukti: — · disetujui: —
 
 ### P5 — ETL & Cassandra Implementation
@@ -251,7 +251,7 @@ Menunggu persetujuan manusia: C-P3-001.
 
 ### P2 — Requirements Engineering
 
-- [ ] **X-P2-901** Paket gerbang G2 · Koordinator (R2) · bukti: — · disetujui: —
+- [x] **X-P2-901** Paket gerbang G2 · Koordinator (R2) · bukti: G2 dicatat 2026-11-30: docs/STATUS.md §1/§6/§8, 12 (HD-12, HD-13, HD-20 diisi; HD-29…HD-36 baru untuk KEP-02…05 dan Q-1…Q-6); checklist G2 (10 §G2): masuk 6/6 tugas ✅, keluar FR+AC, NFR, SEM, Q-xx, MVP lock + descoping, HD-12, HD-13; didelegasikan Abi Funn ke Lanang (disampaikan Lanang 2026-11-30) · disetujui: tim, 2026-11-29 15.00 WIB (G2)
 
 ### P3 — Architecture & Technical Specs
 
