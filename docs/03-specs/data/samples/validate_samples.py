@@ -33,7 +33,7 @@ from datetime import date, datetime
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import canonical_event as ce
+import canonical_event as ce  # noqa: E402 (needs the sys.path entry above)
 
 SAMPLES = HERE / "canonical-events.sample.jsonl"
 CASES = HERE / "canonical-events.sample.cases.csv"
@@ -47,7 +47,11 @@ def _reject_constant(name):
 
 def load_jsonl(text: str) -> list[dict]:
     """Strict JSONL: Python's json accepts NaN/Infinity by default; the contract does not."""
-    return [json.loads(line, parse_constant=_reject_constant) for line in text.splitlines() if line.strip()]
+    return [
+        json.loads(line, parse_constant=_reject_constant)
+        for line in text.splitlines()
+        if line.strip()
+    ]
 
 
 # ---------------------------------------------------------------- JSON Schema subset (2020-12)
@@ -57,7 +61,10 @@ _TYPES = {
     "array": lambda v: isinstance(v, list),
     "string": lambda v: isinstance(v, str),
     "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
-    "integer": lambda v: (isinstance(v, int) and not isinstance(v, bool)) or (isinstance(v, float) and v.is_integer()),
+    "integer": lambda v: (
+        (isinstance(v, int) and not isinstance(v, bool))
+        or (isinstance(v, float) and v.is_integer())
+    ),
     "boolean": lambda v: isinstance(v, bool),
     "null": lambda v: v is None,
 }
@@ -114,7 +121,9 @@ def schema_errors(inst, sch, path="$"):
         if "items" in sch:
             for i, v in enumerate(inst):
                 errs += schema_errors(v, sch["items"], f"{path}[{i}]")
-        if sch.get("uniqueItems") and len({json.dumps(v, sort_keys=True) for v in inst}) != len(inst):
+        if sch.get("uniqueItems") and len({json.dumps(v, sort_keys=True) for v in inst}) != len(
+            inst
+        ):
             errs.append(f"{path}: items not unique")
     for i, sub in enumerate(sch.get("allOf", [])):
         errs += schema_errors(inst, sub, f"{path}/allOf[{i}]")
@@ -154,7 +163,9 @@ def rule_errors(e: dict) -> list[str]:
         dt = datetime.strptime(e["acq_datetime_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=ce.UTC)
     except (KeyError, ValueError, TypeError) as x:
         return [f"acq_datetime_utc unparsable: {x}"]
-    bad_num = [k for k in NUMERIC_FIELDS if not (_TYPES["number"](e.get(k)) and math.isfinite(e[k]))]
+    bad_num = [
+        k for k in NUMERIC_FIELDS if not (_TYPES["number"](e.get(k)) and math.isfinite(e[k]))
+    ]
     if bad_num:
         return [f"non-finite or non-numeric value in {bad_num}"]
     for d in ("source_acq_date_utc", "local_date"):
@@ -163,14 +174,23 @@ def rule_errors(e: dict) -> list[str]:
                 date.fromisoformat(e[d])
             except ValueError:
                 errs.append(f"{d} is not a real calendar date: {e[d]!r}")
-    if e.get("province_code") in ce.PROVINCE_NAME and e.get("province_name") != ce.PROVINCE_NAME[e["province_code"]]:
+    if (
+        e.get("province_code") in ce.PROVINCE_NAME
+        and e.get("province_name") != ce.PROVINCE_NAME[e["province_code"]]
+    ):
         errs.append(f"province_name {e.get('province_name')!r} != BIG name of {e['province_code']}")
     if ".." in str(e.get("source_file", "")).split("/"):
         errs.append("source_file contains a '..' segment")
     sat, level, version = ce.SOURCES.get(e.get("source_id"), (None, None, None))
-    if (e.get("satellite"), e.get("processing_level"), e.get("version_raw")) != (sat, level, version):
+    if (e.get("satellite"), e.get("processing_level"), e.get("version_raw")) != (
+        sat,
+        level,
+        version,
+    ):
         errs.append("satellite/processing_level/version_raw do not match source_id")
-    want_id = ce.detection_id(e["processing_level"], e["satellite"], dt, repr(e["latitude"]), repr(e["longitude"]))
+    want_id = ce.detection_id(
+        e["processing_level"], e["satellite"], dt, repr(e["latitude"]), repr(e["longitude"])
+    )
     if e.get("detection_id") != want_id:
         errs.append("detection_id != SHA-256 of identity string")
     if e.get("source_acq_date_utc") != dt.date().isoformat():
@@ -178,13 +198,17 @@ def rule_errors(e: dict) -> list[str]:
     if e.get("region_status") == "INSIDE":
         zone = ce.PROVINCE_ZONE.get(e.get("province_code"))
         if e.get("local_tz") != zone:
-            errs.append(f"local_tz {e.get('local_tz')} != zone of province {e.get('province_code')} ({zone})")
+            errs.append(
+                f"local_tz {e.get('local_tz')} != zone of province {e.get('province_code')} ({zone})"
+            )
         elif e.get("local_date") != ce.local_date(dt, zone):
             errs.append("local_date != date(acq_datetime_utc + zone offset)")
     flags = e.get("dq_flags", [])
     want = set(ce.dq_flags(e["bright_ti4"], e["frp"], e["type"], 1))
     if set(flags) - {"MULTI_POLYGON"} != want:
-        errs.append(f"dq_flags {flags} != row-derived {sorted(want)} (+MULTI_POLYGON from boundary)")
+        errs.append(
+            f"dq_flags {flags} != row-derived {sorted(want)} (+MULTI_POLYGON from boundary)"
+        )
     if "MULTI_POLYGON" in flags and e.get("region_status") != "INSIDE":
         errs.append("MULTI_POLYGON on an OUTSIDE event")
     if flags != sorted(flags):
@@ -198,7 +222,11 @@ def coverage_errors(evs: list[dict]) -> list[str]:
     errs = []
     if len(evs) < 20:
         errs.append(f"only {len(evs)} samples (< 20)")
-    crosses = [e for e in evs if e["region_status"] == "INSIDE" and e["local_date"] != e["source_acq_date_utc"]]
+    crosses = [
+        e
+        for e in evs
+        if e["region_status"] == "INSIDE" and e["local_date"] != e["source_acq_date_utc"]
+    ]
     need = {
         "SP": any(e["processing_level"] == "SP" for e in evs),
         "NRT": any(e["processing_level"] == "NRT" for e in evs),
@@ -206,7 +234,8 @@ def coverage_errors(evs: list[dict]) -> list[str]:
         "NOAA-21": any(e["satellite"] == "N21" for e in evs),
         "OUTSIDE": any(e["region_status"] == "OUTSIDE" for e in evs),
         "malam lintas tanggal lokal": bool(crosses),
-        "lintas tanggal di WIB, WITA, WIT": {e["local_tz"] for e in crosses} >= {"WIB", "WITA", "WIT"},
+        "lintas tanggal di WIB, WITA, WIT": {e["local_tz"] for e in crosses}
+        >= {"WIB", "WITA", "WIT"},
         "setiap source_id": {e["source_id"] for e in evs} == set(ce.SOURCES),
         "type null (NRT) dan type 0..3 (SP)": {e["type"] for e in evs} >= {None, 0, 1, 2, 3},
         "confidence l, n, h": {e["confidence_raw"] for e in evs} == {"l", "n", "h"},
@@ -219,9 +248,13 @@ def coverage_errors(evs: list[dict]) -> list[str]:
 
 
 def selftest(evs: list[dict], schema: dict) -> list[str]:
-    base_inside = next(e for e in evs if e["region_status"] == "INSIDE" and e["processing_level"] == "NRT")
+    base_inside = next(
+        e for e in evs if e["region_status"] == "INSIDE" and e["processing_level"] == "NRT"
+    )
     base_outside = next(e for e in evs if e["region_status"] == "OUTSIDE")
-    base_sp = next(e for e in evs if e["processing_level"] == "SP" and e["region_status"] == "INSIDE")
+    base_sp = next(
+        e for e in evs if e["processing_level"] == "SP" and e["region_status"] == "INSIDE"
+    )
     other_zone_code = next(c for c, z in ce.PROVINCE_ZONE.items() if z != base_inside["local_tz"])
     sp_file_for_nrt = base_inside["source_file"].replace("_NRT/", "_SP/")
     mutations = {
@@ -234,12 +267,27 @@ def selftest(evs: list[dict], schema: dict) -> list[str]:
         "bright_ti4 = 0": (base_inside, {"bright_ti4": 0.0}),
         "frp negatif": (base_inside, {"frp": -1.0}),
         "daynight X": (base_inside, {"daynight": "X"}),
-        "source_file dengan '..'": (base_inside, {"source_file": base_inside["source_id"] + "/../x.csv"}),
-        "source_file produk lain (SP untuk event NRT)": (base_inside, {"source_file": sp_file_for_nrt}),
+        "source_file dengan '..'": (
+            base_inside,
+            {"source_file": base_inside["source_id"] + "/../x.csv"},
+        ),
+        "source_file produk lain (SP untuk event NRT)": (
+            base_inside,
+            {"source_file": sp_file_for_nrt},
+        ),
         "local_date bukan tanggal nyata": (base_inside, {"local_date": "2026-02-30"}),
-        "source_acq_date_utc bukan tanggal nyata": (base_inside, {"source_acq_date_utc": "2026-13-01"}),
-        "jam 24:00": (base_inside, {"acq_datetime_utc": base_inside["acq_datetime_utc"][:11] + "24:00:00Z"}),
-        "detik bukan 00": (base_inside, {"acq_datetime_utc": base_inside["acq_datetime_utc"][:17] + "30Z"}),
+        "source_acq_date_utc bukan tanggal nyata": (
+            base_inside,
+            {"source_acq_date_utc": "2026-13-01"},
+        ),
+        "jam 24:00": (
+            base_inside,
+            {"acq_datetime_utc": base_inside["acq_datetime_utc"][:11] + "24:00:00Z"},
+        ),
+        "detik bukan 00": (
+            base_inside,
+            {"acq_datetime_utc": base_inside["acq_datetime_utc"][:17] + "30Z"},
+        ),
         "dq_flags duplikat": (base_sp, {"dq_flags": ["FRP_ZERO", "FRP_ZERO"]}),
         "region_status tidak dikenal": (base_inside, {"region_status": "PROVINCE"}),
         "province_code bukan 38 kode": (base_inside, {"province_code": "99"}),
@@ -252,14 +300,20 @@ def selftest(evs: list[dict], schema: dict) -> list[str]:
         "local_date salah": (base_inside, {"local_date": "1999-01-01"}),
         "local_tz tidak sesuai provinsi": (base_inside, {"province_code": other_zone_code}),
         "field tambahan": (base_inside, {"extra": 1}),
-        "confidence_class tidak cocok": (base_inside, {"confidence_raw": "h", "confidence_class": "low"}),
+        "confidence_class tidak cocok": (
+            base_inside,
+            {"confidence_raw": "h", "confidence_class": "low"},
+        ),
         "version_raw tidak cocok": (base_inside, {"version_raw": "2"}),
         "satellite tidak cocok source_id": (
             base_inside,
             {"satellite": "N21" if base_inside["satellite"] == "N20" else "N20"},
         ),
         "dq_flags tidak sesuai nilai": (base_inside, {"frp": 0.0}),
-        "acq_datetime tanpa Z": (base_inside, {"acq_datetime_utc": base_inside["acq_datetime_utc"][:-1]}),
+        "acq_datetime tanpa Z": (
+            base_inside,
+            {"acq_datetime_utc": base_inside["acq_datetime_utc"][:-1]},
+        ),
         "flag tidak dikenal": (base_inside, {"dq_flags": ["OUTSIDE"]}),
     }
     errs = []
@@ -283,15 +337,29 @@ def selftest(evs: list[dict], schema: dict) -> list[str]:
     for _ in range(50):
         shuffled = evs[:]
         rng.shuffle(shuffled)
-        dt = lambda e: datetime.strptime(e["acq_datetime_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=ce.UTC)
+
+        def dt(e):
+            return datetime.strptime(e["acq_datetime_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=ce.UTC
+            )
+
         got = [
-            ce.detection_id(e["processing_level"], e["satellite"], dt(e), repr(e["latitude"]), repr(e["longitude"]))
+            ce.detection_id(
+                e["processing_level"],
+                e["satellite"],
+                dt(e),
+                repr(e["latitude"]),
+                repr(e["longitude"]),
+            )
             for e in shuffled
         ]
         if set(got) != set(ids):
             errs.append("detection_id set depends on input order")
             break
-    if ce.canonical_decimal("-1.50000") != ce.canonical_decimal("-1.5") or ce.canonical_decimal("-0.0") != "0":
+    if (
+        ce.canonical_decimal("-1.50000") != ce.canonical_decimal("-1.5")
+        or ce.canonical_decimal("-0.0") != "0"
+    ):
         errs.append("canonical_decimal not normalising trailing zeros / negative zero")
     return errs, len(mutations) + 1
 
@@ -299,7 +367,11 @@ def selftest(evs: list[dict], schema: dict) -> list[str]:
 def _safe_rules(m):
     try:
         return rule_errors(m)
-    except (KeyError, TypeError, ValueError) as x:  # a mutation that breaks rule evaluation is also a rejection
+    except (
+        KeyError,
+        TypeError,
+        ValueError,
+    ) as x:  # a mutation that breaks rule evaluation is also a rejection
         return [repr(x)]
 
 
@@ -335,7 +407,9 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
     def check(name, cond):
         nonlocal n
         n += 1
-        if callable(cond):  # evaluated here so an unexpected exception is a failed case, not a crash
+        if callable(
+            cond
+        ):  # evaluated here so an unexpected exception is a failed case, not a crash
             try:
                 cond = cond()
             except (ArithmeticError, KeyError, TypeError, ValueError) as x:
@@ -350,24 +424,33 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
         except ce.RowRejected as x:
             return x.code == code
         except (ArithmeticError, KeyError, TypeError, ValueError):
-            return False  # wrong exception type = no reason code = test fails (reported, not a crash)
+            return (
+                False  # wrong exception type = no reason code = test fails (reported, not a crash)
+            )
         return False
 
     def built_ok(e):
         return not schema_errors(e, schema) and not rule_errors(e)
 
-    utc = lambda d, t: ce.acq_datetime_utc(d, t)
+    def utc(d, t):
+        return ce.acq_datetime_utc(d, t)
+
     # acq_time padding and range (DQ-05)
     for t, hm in [("0", "00:00"), ("5", "00:05"), ("59", "00:59"), ("100", "01:00"), ("508", "05:08"),
                   ("2359", "23:59"), (" 508 ", "05:08")]:  # fmt: skip
         check(f"acq_time {t!r} -> {hm}", utc("2023-01-01", t).strftime("%H:%M") == hm)
     for t in ["2400", "1260", "12345", "-5", "5.0", "+508", "٥٠٨", "5 08", "0x1f"]:
-        check(f"acq_time {t!r} rejected INVALID_TIME", rejected(lambda t=t: utc("2023-01-01", t), "INVALID_TIME"))
+        check(
+            f"acq_time {t!r} rejected INVALID_TIME",
+            rejected(lambda t=t: utc("2023-01-01", t), "INVALID_TIME"),
+        )
     check("acq_time '' -> MISSING_FIELD", rejected(lambda: utc("2023-01-01", ""), "MISSING_FIELD"))
     # acq_date
     check("2024-02-29 valid", utc("2024-02-29", "1200").date() == date(2024, 2, 29))
     for d in ["2023-02-29", "2023-1-1", "2023/01/01", "20230101", "2023-01-01T00:00"]:
-        check(f"acq_date {d!r} rejected", rejected(lambda d=d: utc(d, "1200"), "CONTRACT_VIOLATION"))
+        check(
+            f"acq_date {d!r} rejected", rejected(lambda d=d: utc(d, "1200"), "CONTRACT_VIOLATION")
+        )
     # local date rollover at zone thresholds, year end, leap day
     cases = [
         ("2023-12-31", "1659", "WIB", "2023-12-31"), ("2023-12-31", "1700", "WIB", "2024-01-01"),
@@ -406,36 +489,72 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
         "0x10",
     ]:
         code = "MISSING_FIELD" if bad.strip() == "" else "NON_NUMERIC"
-        check(f"canon({bad!r}) rejected {code}", rejected(lambda b=bad: ce.canonical_decimal(b), code))
+        check(
+            f"canon({bad!r}) rejected {code}", rejected(lambda b=bad: ce.canonical_decimal(b), code)
+        )
     # identity separation and stability
     dt = utc("2023-01-01", "508")
     base = ce.detection_id("SP", "N20", dt, "-2.88674", "116.2264")
-    check("id: example from contract §4", base == "91ff7b55df045269b4915214e53dea278a1b6e6237a1958e7ebe663126df3d45")
-    check("id: SP != NRT (CR-03)", base != ce.detection_id("NRT", "N20", dt, "-2.88674", "116.2264"))
+    check(
+        "id: example from contract §4",
+        base == "91ff7b55df045269b4915214e53dea278a1b6e6237a1958e7ebe663126df3d45",
+    )
+    check(
+        "id: SP != NRT (CR-03)", base != ce.detection_id("NRT", "N20", dt, "-2.88674", "116.2264")
+    )
     check("id: N20 != N21", base != ce.detection_id("SP", "N21", dt, "-2.88674", "116.2264"))
     check(
-        "id: +1 minute differs", base != ce.detection_id("SP", "N20", utc("2023-01-01", "509"), "-2.88674", "116.2264")
+        "id: +1 minute differs",
+        base != ce.detection_id("SP", "N20", utc("2023-01-01", "509"), "-2.88674", "116.2264"),
     )
-    check("id: lat/lon swapped differs", base != ce.detection_id("SP", "N20", dt, "116.2264", "-2.88674"))
-    check("id: trailing zeros same", base == ce.detection_id("SP", "N20", dt, "-2.886740", "116.22640"))
-    check("id: 5th decimal differs", base != ce.detection_id("SP", "N20", dt, "-2.88675", "116.2264"))
-    near_eq = lambda lat: ce.detection_id("NRT", "N20", dt, lat, "101.5")
-    check("id: exponent == decimal form (FIRMS near-equator)", lambda: near_eq("-7e-05") == near_eq("-0.00007"))
+    check(
+        "id: lat/lon swapped differs",
+        base != ce.detection_id("SP", "N20", dt, "116.2264", "-2.88674"),
+    )
+    check(
+        "id: trailing zeros same",
+        base == ce.detection_id("SP", "N20", dt, "-2.886740", "116.22640"),
+    )
+    check(
+        "id: 5th decimal differs", base != ce.detection_id("SP", "N20", dt, "-2.88675", "116.2264")
+    )
+
+    def near_eq(lat):
+        return ce.detection_id("NRT", "N20", dt, lat, "101.5")
+
+    check(
+        "id: exponent == decimal form (FIRMS near-equator)",
+        lambda: near_eq("-7e-05") == near_eq("-0.00007"),
+    )
     check("id: -7e-05 != 7e-05", lambda: near_eq("-7e-05") != near_eq("7e-05"))
     # timestamps
-    check("ts +00:00 -> Z", ce.normalize_utc_timestamp("2026-11-19T09:00:34+00:00") == "2026-11-19T09:00:34Z")
-    check("ts +07:00 -> UTC", ce.normalize_utc_timestamp("2026-11-19T16:00:34+07:00") == "2026-11-19T09:00:34Z")
-    check("ts fraction dropped", ce.normalize_utc_timestamp("2026-11-19T09:00:34.987Z") == "2026-11-19T09:00:34Z")
     check(
-        "ts naive rejected", rejected(lambda: ce.normalize_utc_timestamp("2026-11-19T09:00:34"), "CONTRACT_VIOLATION")
+        "ts +00:00 -> Z",
+        ce.normalize_utc_timestamp("2026-11-19T09:00:34+00:00") == "2026-11-19T09:00:34Z",
+    )
+    check(
+        "ts +07:00 -> UTC",
+        ce.normalize_utc_timestamp("2026-11-19T16:00:34+07:00") == "2026-11-19T09:00:34Z",
+    )
+    check(
+        "ts fraction dropped",
+        ce.normalize_utc_timestamp("2026-11-19T09:00:34.987Z") == "2026-11-19T09:00:34Z",
+    )
+    check(
+        "ts naive rejected",
+        rejected(lambda: ce.normalize_utc_timestamp("2026-11-19T09:00:34"), "CONTRACT_VIOLATION"),
     )
     # build_event: reason codes and flags on synthetic rows
     sp, nrt = "VIIRS_NOAA20_SP", "VIIRS_NOAA20_NRT"
     nrt_prov = dict(_PROV, source_file="VIIRS_NOAA20_NRT/edge.csv")
     inside = ("63", "Kalimantan Selatan", 1)
-    be = lambda src, row, region=inside, prov=_PROV: ce.build_event(src, row, region, _BV, prov)
 
-    def sb(*a, **k):  # build that must succeed; a rejection is reported as a failed case, not a crash
+    def be(src, row, region=inside, prov=_PROV):
+        return ce.build_event(src, row, region, _BV, prov)
+
+    def sb(
+        *a, **k
+    ):  # build that must succeed; a rejection is reported as a failed case, not a crash
         try:
             return be(*a, **k)
         except (ArithmeticError, KeyError, TypeError, ValueError):
@@ -444,22 +563,38 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
     rej = {
         "SP version 2.0NRT -> VERSION_MISMATCH": (sp, _row(version="2.0NRT"), "VERSION_MISMATCH"),
         "SP version '2.0' -> VERSION_MISMATCH": (sp, _row(version="2.0"), "VERSION_MISMATCH"),
-        "satellite N21 in NOAA20 -> SATELLITE_MISMATCH": (sp, _row(satellite="N21"), "SATELLITE_MISMATCH"),
+        "satellite N21 in NOAA20 -> SATELLITE_MISMATCH": (
+            sp,
+            _row(satellite="N21"),
+            "SATELLITE_MISMATCH",
+        ),
         "confidence 'N' -> INVALID_CONFIDENCE": (sp, _row(confidence="N"), "INVALID_CONFIDENCE"),
         "confidence '' -> MISSING_FIELD": (sp, _row(confidence=""), "MISSING_FIELD"),
         "frp '' -> MISSING_FIELD": (sp, _row(frp=""), "MISSING_FIELD"),
         "frp 'NaN' -> NON_NUMERIC": (sp, _row(frp="NaN"), "NON_NUMERIC"),
         "bright_ti4 'abc' -> NON_NUMERIC": (sp, _row(bright_ti4="abc"), "NON_NUMERIC"),
         "latitude '95' -> COORD_OUT_OF_RANGE": (sp, _row(latitude="95"), "COORD_OUT_OF_RANGE"),
-        "latitude '1e400' (overflow) -> COORD_OUT_OF_RANGE": (sp, _row(latitude="1e400"), "COORD_OUT_OF_RANGE"),
+        "latitude '1e400' (overflow) -> COORD_OUT_OF_RANGE": (
+            sp,
+            _row(latitude="1e400"),
+            "COORD_OUT_OF_RANGE",
+        ),
         "frp '1e400' (overflow) -> NON_NUMERIC": (sp, _row(frp="1e400"), "NON_NUMERIC"),
         "frp '-1' -> CONTRACT_VIOLATION": (sp, _row(frp="-1"), "CONTRACT_VIOLATION"),
         "scan '0' -> CONTRACT_VIOLATION": (sp, _row(scan="0"), "CONTRACT_VIOLATION"),
         "type '4' -> CONTRACT_VIOLATION": (sp, _row(type="4"), "CONTRACT_VIOLATION"),
         "type '1.0' -> NON_NUMERIC": (sp, _row(type="1.0"), "NON_NUMERIC"),
         "daynight 'X' -> CONTRACT_VIOLATION": (sp, _row(daynight="X"), "CONTRACT_VIOLATION"),
-        "instrument 'MODIS' -> CONTRACT_VIOLATION": (sp, _row(instrument="MODIS"), "CONTRACT_VIOLATION"),
-        "NRT row with type column -> SCHEMA_MISMATCH": (nrt, dict(_nrt_row(), type="0"), "SCHEMA_MISMATCH"),
+        "instrument 'MODIS' -> CONTRACT_VIOLATION": (
+            sp,
+            _row(instrument="MODIS"),
+            "CONTRACT_VIOLATION",
+        ),
+        "NRT row with type column -> SCHEMA_MISMATCH": (
+            nrt,
+            dict(_nrt_row(), type="0"),
+            "SCHEMA_MISMATCH",
+        ),
         "unknown source_id -> CONTRACT_VIOLATION": ("VIIRS_SNPP_SP", _row(), "CONTRACT_VIOLATION"),
     }
     for name, (src, row, code) in rej.items():
@@ -477,13 +612,25 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
         "SP baseline": (sb(sp, _row()), {"type": 0, "dq_flags": [], "local_date": "2023-01-01"}),
         "CE-09: SP empty type -> null": (sb(sp, _row(type="")), {"type": None}),
         "SP type missing column -> null": (sb(sp, _row(type=None)), {"type": None}),
-        "NRT -> type null": (sb(nrt, _nrt_row(), prov=nrt_prov), {"type": None, "processing_level": "NRT"}),
+        "NRT -> type null": (
+            sb(nrt, _nrt_row(), prov=nrt_prov),
+            {"type": None, "processing_level": "NRT"},
+        ),
         "frp '0' -> FRP_ZERO": (sb(sp, _row(frp="0")), {"dq_flags": ["FRP_ZERO"]}),
         "frp '0.00' -> FRP_ZERO": (sb(sp, _row(frp="0.00")), {"dq_flags": ["FRP_ZERO"]}),
-        "ti4 '367' -> TI4_SATURATED": (sb(sp, _row(bright_ti4="367")), {"dq_flags": ["TI4_SATURATED"]}),
-        "ti4 '367.00' -> TI4_SATURATED": (sb(sp, _row(bright_ti4="367.00")), {"dq_flags": ["TI4_SATURATED"]}),
+        "ti4 '367' -> TI4_SATURATED": (
+            sb(sp, _row(bright_ti4="367")),
+            {"dq_flags": ["TI4_SATURATED"]},
+        ),
+        "ti4 '367.00' -> TI4_SATURATED": (
+            sb(sp, _row(bright_ti4="367.00")),
+            {"dq_flags": ["TI4_SATURATED"]},
+        ),
         "ti4 '366.99' -> no flag": (sb(sp, _row(bright_ti4="366.99")), {"dq_flags": []}),
-        "type 3 -> NON_VEGETATION_TYPE": (sb(sp, _row(type="3")), {"dq_flags": ["NON_VEGETATION_TYPE"]}),
+        "type 3 -> NON_VEGETATION_TYPE": (
+            sb(sp, _row(type="3")),
+            {"dq_flags": ["NON_VEGETATION_TYPE"]},
+        ),
         "2 polygons -> MULTI_POLYGON": (
             sb(sp, _row(), ("63", "Kalimantan Selatan", 2)),
             {"dq_flags": ["MULTI_POLYGON"]},
@@ -494,15 +641,26 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
         ),
         "OUTSIDE -> nulls": (
             sb(sp, _row(), None),
-            {"region_status": "OUTSIDE", "province_code": None, "local_date": None, "local_tz": None},
+            {
+                "region_status": "OUTSIDE",
+                "province_code": None,
+                "local_date": None,
+                "local_tz": None,
+            },
         ),
         "OUTSIDE ignores polygon hits": (sb(sp, _row(), None), {"dq_flags": []}),
         "night rollover WIT": (
             sb(sp, _row(acq_time="1500", daynight="N"), ("91", "Papua", 1)),
             {"local_date": "2023-01-02", "source_acq_date_utc": "2023-01-01"},
         ),
-        "whitespace in date trimmed": (sb(sp, _row(acq_date=" 2023-01-01 ")), {"source_acq_date_utc": "2023-01-01"}),
-        "jakarta BIG name": (sb(sp, _row(), ("31", "Daerah Khusus Ibukota Jakarta", 1)), {"local_tz": "WIB"}),
+        "whitespace in date trimmed": (
+            sb(sp, _row(acq_date=" 2023-01-01 ")),
+            {"source_acq_date_utc": "2023-01-01"},
+        ),
+        "jakarta BIG name": (
+            sb(sp, _row(), ("31", "Daerah Khusus Ibukota Jakarta", 1)),
+            {"local_tz": "WIB"},
+        ),
         "latitude '-7e-05' accepted": (sb(sp, _row(latitude="-7e-05")), {"latitude": -7e-05}),
     }
     for name, (e, want) in ok.items():
@@ -549,7 +707,9 @@ def trace_errors(evs: list[dict], data: pathlib.Path) -> list[str]:
         actual = hashlib.sha256(f.read_bytes()).hexdigest()
         m = manifest[e["source_file"]]
         if not (actual == m["sha256"] == e["source_file_sha256"]):
-            errs.append(f"{e['detection_id'][:12]}: source file SHA-256 mismatch (file/manifest/event)")
+            errs.append(
+                f"{e['detection_id'][:12]}: source file SHA-256 mismatch (file/manifest/event)"
+            )
         if ce.normalize_utc_timestamp(m["fetched_at_utc"]) != e["fetched_at_utc"]:
             errs.append(f"{e['detection_id'][:12]}: fetched_at_utc != manifest")
         with open(f, encoding="utf-8", newline="") as fh:
@@ -559,13 +719,19 @@ def trace_errors(evs: list[dict], data: pathlib.Path) -> list[str]:
     import numpy as np
 
     pts = [(float(r[0]["longitude"]), float(r[0]["latitude"])) if r else (0.0, 0.0) for r in rows]
-    first, hits = bs.point_in_polygons(np.array([p[0] for p in pts]), np.array([p[1] for p in pts]), parts)
+    first, hits = bs.point_in_polygons(
+        np.array([p[0] for p in pts]), np.array([p[1] for p in pts]), parts
+    )
     want_coords = {}
-    for e, r, fi, nh in zip(evs, rows, first, hits):
+    for e, r, fi, nh in zip(evs, rows, first, hits, strict=True):
         if r is None:
             continue
         row, m = r
-        region = None if fi < 0 else (feats[fi]["properties"]["KDPPUM"], feats[fi]["properties"]["WADMPR"], int(nh))
+        region = (
+            None
+            if fi < 0
+            else (feats[fi]["properties"]["KDPPUM"], feats[fi]["properties"]["WADMPR"], int(nh))
+        )
         prov = {k: e[k] for k in ce.LOAD_FIELDS}
         rebuilt = ce.build_event(e["source_id"], row, region, bs.BOUNDARY_VERSION, prov)
         diff = [k for k in ce.CONTENT_FIELDS if rebuilt[k] != e[k]]

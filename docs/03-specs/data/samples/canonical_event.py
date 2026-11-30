@@ -42,10 +42,33 @@ PROVINCE_NAME = {
     "96": "Papua Barat Daya",
 }  # fmt: skip
 ZONE_OFFSET_HOURS = {"WIB": 7, "WITA": 8, "WIT": 9}
-_WIB = ["11", "12", "13", "14", "15", "16", "17", "18", "19", "21", "31", "32", "33", "34", "35", "36", "61", "62"]
+_WIB = [
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "21",
+    "31",
+    "32",
+    "33",
+    "34",
+    "35",
+    "36",
+    "61",
+    "62",
+]
 _WITA = ["51", "52", "53", "63", "64", "65", "71", "72", "73", "74", "75", "76"]
 _WIT = ["81", "82", "91", "92", "93", "94", "95", "96"]
-PROVINCE_ZONE = {**{c: "WIB" for c in _WIB}, **{c: "WITA" for c in _WITA}, **{c: "WIT" for c in _WIT}}
+PROVINCE_ZONE = {
+    **{c: "WIB" for c in _WIB},
+    **{c: "WITA" for c in _WITA},
+    **{c: "WIT" for c in _WIT},
+}
 assert len(PROVINCE_ZONE) == 38 and PROVINCE_ZONE.keys() == PROVINCE_NAME.keys()
 
 CONFIDENCE_CLASS = {"l": "low", "n": "nominal", "h": "high"}
@@ -142,7 +165,9 @@ def normalize_utc_timestamp(text: str) -> str:
     return format_utc(dt.replace(microsecond=0))
 
 
-def detection_id(processing_level: str, satellite: str, dt_utc: datetime, lat_text: str, lon_text: str) -> str:
+def detection_id(
+    processing_level: str, satellite: str, dt_utc: datetime, lat_text: str, lon_text: str
+) -> str:
     """Deterministic identity (contract §4, CE-01): SHA-256 hex of the canonical identity string."""
     key = "|".join(
         [
@@ -175,7 +200,9 @@ def dq_flags(bright_ti4: float, frp: float, type_: int | None, n_polygon_hits: i
 
 def _parse_type(level: str, row: dict) -> int | None:
     if level == "NRT":
-        if "type" in row:  # NRT header has 14 columns; a `type` column means DQ-01 should have rejected the file
+        if (
+            "type" in row
+        ):  # NRT header has 14 columns; a `type` column means DQ-01 should have rejected the file
             raise RowRejected("SCHEMA_MISMATCH", "NRT row with a type column")
         return None
     raw = (row.get("type") or "").strip()
@@ -190,7 +217,11 @@ def _parse_type(level: str, row: dict) -> int | None:
 
 
 def build_event(
-    source_id: str, row: dict, region: tuple[str, str, int] | None, boundary_version: str, provenance: dict
+    source_id: str,
+    row: dict,
+    region: tuple[str, str, int] | None,
+    boundary_version: str,
+    provenance: dict,
 ) -> dict:
     """One raw FIRMS row (dict of source column -> text) -> canonical event, or RowRejected.
 
@@ -207,11 +238,16 @@ def build_event(
     if (row.get("version") or "").strip() != version:
         raise RowRejected("VERSION_MISMATCH", repr(row.get("version")))  # DQ-14
     dt = acq_datetime_utc(row.get("acq_date"), row.get("acq_time"))
-    lat_t, lon_t = _decimal_text(row.get("latitude"), "latitude"), _decimal_text(row.get("longitude"), "longitude")
+    lat_t, lon_t = (
+        _decimal_text(row.get("latitude"), "latitude"),
+        _decimal_text(row.get("longitude"), "longitude"),
+    )
     lat, lon = float(lat_t), float(lon_t)
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise RowRejected("COORD_OUT_OF_RANGE", f"{lat_t},{lon_t}")  # DQ-04 (global part)
-    num = {k: parse_number(row.get(k), k) for k in ("bright_ti4", "bright_ti5", "scan", "track", "frp")}
+    num = {
+        k: parse_number(row.get(k), k) for k in ("bright_ti4", "bright_ti5", "scan", "track", "frp")
+    }
     if min(num["bright_ti4"], num["bright_ti5"], num["scan"], num["track"]) <= 0 or num["frp"] < 0:
         raise RowRejected("CONTRACT_VIOLATION", f"non-positive measurement {num}")  # CE-08
     conf = (row.get("confidence") or "").strip()
@@ -221,17 +257,25 @@ def build_event(
         raise RowRejected("INVALID_CONFIDENCE", repr(conf))  # DQ-13
     daynight = (row.get("daynight") or "").strip()
     if daynight not in ("D", "N"):
-        raise RowRejected("MISSING_FIELD" if daynight == "" else "CONTRACT_VIOLATION", f"daynight={daynight!r}")
+        raise RowRejected(
+            "MISSING_FIELD" if daynight == "" else "CONTRACT_VIOLATION", f"daynight={daynight!r}"
+        )
     instrument = (row.get("instrument") or "").strip()
     if instrument != "VIIRS":
-        raise RowRejected("MISSING_FIELD" if instrument == "" else "CONTRACT_VIOLATION", f"instrument={instrument!r}")
+        raise RowRejected(
+            "MISSING_FIELD" if instrument == "" else "CONTRACT_VIOLATION",
+            f"instrument={instrument!r}",
+        )
     type_ = _parse_type(level, row)
     if region is None:
         status, code, name, zone, ldate, hits = "OUTSIDE", None, None, None, None, 0
     else:
         code, name, hits = region
         if code not in PROVINCE_ZONE or name != PROVINCE_NAME[code]:
-            raise RowRejected("CONTRACT_VIOLATION", f"unknown province {code!r} {name!r} (boundary/table mismatch)")
+            raise RowRejected(
+                "CONTRACT_VIOLATION",
+                f"unknown province {code!r} {name!r} (boundary/table mismatch)",
+            )
         status, zone = "INSIDE", PROVINCE_ZONE[code]
         ldate = local_date(dt, zone)
     return {

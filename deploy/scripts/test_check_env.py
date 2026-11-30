@@ -20,7 +20,10 @@ def run(env_text: str, *args: str, environ: dict[str, str] | None = None) -> tup
         path = Path(tmp) / ".env"
         path.write_text(env_text, encoding="utf-8")
         out = io.StringIO()
-        with mock.patch.dict("os.environ", environ or {}, clear=True), contextlib.redirect_stdout(out):
+        with (
+            mock.patch.dict("os.environ", environ or {}, clear=True),
+            contextlib.redirect_stdout(out),
+        ):
             code = check_env.main(["--env-file", str(path), *args])
     return code, out.getvalue()
 
@@ -90,8 +93,12 @@ class CheckEnvTest(unittest.TestCase):
     def test_parser_handles_quotes_export_and_comments(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / ".env"
-            path.write_text('# c\nexport LOG_LEVEL="DEBUG"\nAPI_PORT=8001 # komentar\n', encoding="utf-8")
-            self.assertEqual(check_env.parse_env_file(path), {"LOG_LEVEL": "DEBUG", "API_PORT": "8001"})
+            path.write_text(
+                '# c\nexport LOG_LEVEL="DEBUG"\nAPI_PORT=8001 # komentar\n', encoding="utf-8"
+            )
+            self.assertEqual(
+                check_env.parse_env_file(path), {"LOG_LEVEL": "DEBUG", "API_PORT": "8001"}
+            )
 
     def test_malformed_line_reports_line_number_only(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
