@@ -1,0 +1,85 @@
+# NusaFire — stack pengembangan lokal (C-P4-004).
+#
+#   cp .env.example .env                 # lalu isi nilai yang perlu
+#   python deploy/scripts/check_env.py   # validasi .env tanpa mencetak nilai
+#   docker compose up -d --wait          # semua service healthy, atau gagal
+#
+# Konfigurasi hanya lewat environment variable (NFR-32, ADR-002); semua punya
+# default aman untuk dev sehingga `.env` boleh hanya berisi FIRMS_MAP_KEY.
+# Port host hanya terikat ke 127.0.0.1 (NFR-21). Tag image eksplisit (NFR-30).
+# Override cloud (proxy HTTPS, tanpa port selain 80/443) menyusul di
+# docker-compose.cloud.yml (C-P3-003 / Fase 7).
+
+name: nusafire
+
+services:
+  cassandra:
+    # Fragmen milik R2 (B-P4-001): image cassandra:5.0.9, healthcheck cqlsh, volume.
+    # Di sini hanya ditimpa: port (127.0.0.1) dan profil memori lewat env.
+    extends:
+      file: db/docker/docker-compose.cassandra.yml
+      service: cassandra
+    ports: !override
+      - "127.0.0.1:${CASSANDRA_PORT:-9042}:9042"
+    environment:
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP:-1G}
+    mem_limit: ${CASSANDRA_MEM_LIMIT:-2g}
+
+  db-init:
+    # Satu kali jalan: membuat keyspace dev secara idempoten (berkas CQL milik R2),
+    # lalu keluar dengan kode 0. Skema tabel menyusul di B-P3-002 / B-P5.
+    image: cassandra:5.0.9
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    volumes:
+      - ./db/docker/init-dev-keyspace.cql:/init/init-dev-keyspace.cql:ro
+    entrypoint: ["cqlsh", "cassandra", "9042", "-f", "/init/init-dev-keyspace.cql"]
+    restart: "no"
+
+  api:
+    # PLACEHOLDER sampai C-P6-001 (skeleton FastAPI di api/). Hanya /health dan
+    # /ready (cek TCP ke Cassandra); diganti `build: ./api` di C-P6-001.
+    image: python:3.13.14-slim
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      CASSANDRA_HOSTS: ${CASSANDRA_HOSTS:-cassandra}
+      CASSANDRA_PORT: "9042"
+      CASSANDRA_KEYSPACE: ${CASSANDRA_KEYSPACE:-nusafire_dev}
+      API_PORT: "8000"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./deploy/placeholder/api_placeholder.py:/app/api_placeholder.py:ro
+    command: ["python", "-u", "/app/api_placeholder.py"]
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  web:
+    # Server dev Vite (D-P4-001). node_modules disimpan di volume agar binary
+    # Linux tidak bercampur dengan node_modules milik host.
+    image: node:24.14.1-slim
+    working_dir: /web
+    volumes:
+      - ./web:/web
+      - web_node_modules:/web/node_modules
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0 --port 5173 --strictPort"]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  cassandra_data:
+  web_node_modules:
