@@ -6,7 +6,7 @@ Aplikasi pemantauan deteksi hotspot satelit (NASA FIRMS) dan analitik event terd
 
 ## Status
 
-Status terkini selalu ada di [docs/STATUS.md](docs/STATUS.md). Belum ada kode aplikasi.
+Status terkini selalu ada di [docs/STATUS.md](docs/STATUS.md).
 
 ## Dokumentasi
 
@@ -31,4 +31,18 @@ Template PR: [`.github/pull_request_template.md`](.github/pull_request_template.
 
 ## Setup lokal
 
-Salin `.env.example` menjadi `.env`, lalu isi `FIRMS_MAP_KEY`. File `.env` tidak pernah di-commit.
+Prasyarat: Docker Engine + Docker Compose v2 (≥ 2.24), Python ≥ 3.11 (hanya untuk skrip cek env), RAM ≥ 8 GB.
+
+```bash
+cp .env.example .env                  # isi FIRMS_MAP_KEY bila menjalankan poller/backfill
+python deploy/scripts/check_env.py    # validasi .env tanpa mencetak nilai
+docker compose up -d --wait           # cassandra, db-init, api, web → healthy
+```
+
+| Service | Alamat (hanya `127.0.0.1`) | Isi saat ini |
+|---|---|---|
+| `cassandra` | `127.0.0.1:9042` | Cassandra 5.0.9 single-node, keyspace `nusafire_dev` |
+| `api` | http://127.0.0.1:8000/health, `/ready` | Placeholder sampai C-P6-001 |
+| `web` | http://127.0.0.1:5173 | Server dev Vite |
+
+Berhenti: `docker compose down` (tambah `-v` untuk menghapus data). File `.env` tidak pernah di-commit. Detail variabel, pemecahan masalah, dan batasan: [`deploy/README.md`](deploy/README.md).
