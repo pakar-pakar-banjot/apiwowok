@@ -30,13 +30,13 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 1 / 2 | 0 / 0 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **12 / 12 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 3 / 20** |
-| Role C (R3) | 0 / 0 / 1 | 1 / 1 / 1 | 0 / 0 / 3 | 1 / 2 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **2 / 3 / 25** |
+| Role C (R3) | 0 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 3 | 1 / 2 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **2 / 4 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 14 / 14 / 15 | 7 / 7 / 7 | 1 / 1 / 11 | 3 / 4 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **25 / 26 / 110** |
+| **Tim** | 14 / 15 / 15 | 7 / 7 / 7 | 1 / 1 / 11 | 3 / 4 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **25 / 27 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
-Menunggu persetujuan manusia: C-P4-004.
+Menunggu persetujuan manusia: C-P1-001, C-P4-004.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -152,7 +152,7 @@ Menunggu persetujuan manusia: C-P4-004.
 
 ### P1 — Dataset Feasibility
 
-- [ ] **C-P1-001** Inventaris toolchain & opsi cloud (NA-07) · R3 · bukti: — · disetujui: —
+- [x] **C-P1-001** Inventaris toolchain & opsi cloud (NA-07) · R3 · bukti: branch `c/C-P1-001-toolchain-cloud-options`, 2026-11-29; docs/03-specs/architecture/00-toolchain-and-cloud-options.md: matriks versi Python/Node/Cassandra/driver/pustaka dengan sumber resmi + tanggal baca; 5 opsi cloud dengan biaya/batas (Azure for Students, Oracle Always Free, DigitalOcean, GCP, AWS); data akun/laptop Lanang & Abi masih PENDING, harga VM Azure UNKNOWN · disetujui: —
 
 ### P2 — Requirements Engineering
 
