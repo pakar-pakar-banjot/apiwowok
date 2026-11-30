@@ -28,15 +28,15 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
-| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 1 / 2 | 0 / 0 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **12 / 12 / 31** |
+| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 1 / 2 / 2 | 0 / 0 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **12 / 13 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 3 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 3 | 2 / 2 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **5 / 5 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 2 / 2 / 11 | 4 / 4 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **28 / 28 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 2 / 3 / 11 | 4 / 4 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **28 / 29 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
-Menunggu persetujuan manusia: tidak ada.
+Menunggu persetujuan manusia: A-P3-002.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -73,7 +73,7 @@ Menunggu persetujuan manusia: tidak ada.
 ### P3 — Architecture & Technical Specs
 
 - [x] **A-P3-001** Kontrak canonical event v1 + sampel record · R1 · bukti: PR #16 (branch `a/A-P3-001-canonical-event-contract`), 2026-11-26: docs/03-specs/data/02-canonical-event-contract.md (v1.0.0) + 26 sampel nyata + JSON Schema; `validate_samples.py` PASS (schema/rules/coverage/selftest 34/edge 156/trace); `audit_raw_zone.py` PASS pada 2.705.905 baris (0 ditolak, DQ-08 cocok); CE-01…CE-09 disetujui R1 2026-11-26. Konfirmasi R2 (pemetaan CQL tiap field + CE-01/03/04) tercakup dalam persetujuan Abi Funn; di-merge Zita (R3) via PR #16, 2026-11-28 (merge 40efcb1) · disetujui: Lanang (R1) & Abi Funn (R2), 2026-11-28, grup WA tim (dicatat atas pernyataan Lanang di sesi Claude Code, 2026-11-29)
-- [ ] **A-P3-002** Spesifikasi ETL (dua mode) · R1 · bukti: draf 2026-11-30 (branch `a/A-P3-002-etl-spec`): docs/03-specs/data/03-etl-spec.md v1.0.0, tahap S1–S8 dengan input/output/kegagalan, idempotensi terukur I-1…I-5; menunggu persetujuan R1 atas ETL-01…ETL-10 dan konfirmasi antarmuka writer oleh R2 · disetujui: —
+- [x] **A-P3-002** Spesifikasi ETL (dua mode) · R1 · bukti: PR #32: docs/03-specs/data/03-etl-spec.md v1.0.0, tahap S1–S8 dengan input/output/kegagalan (§3), idempotensi terukur I-1…I-5 (§10); ETL-01…ETL-10 disetujui R1 (Lanang, 2026-11-30); antarmuka writer (§13) diserahkan ke R2 untuk X-P3-901 · disetujui: —
 
 ### P4 — Development Harness
 

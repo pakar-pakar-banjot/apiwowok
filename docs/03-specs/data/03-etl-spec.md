@@ -2,7 +2,7 @@
 
 ```yaml
 spec_version: 1.0.0
-status: DRAF          # ETL-01…ETL-10 menunggu persetujuan R1 (§2); antarmuka writer menunggu R2 (§13); G3
+status: DRAF          # ETL-01…ETL-10 disetujui R1 (Lanang, 2026-11-30). PENDING: antarmuka writer (R2, §13, X-P3-901); G3
 owner: R1 (Lanang)
 consumers: R2 (writer, tabel run/cakupan), R3 (/pipeline/status, deploy), A-P5 (implementasi)
 ```
@@ -25,7 +25,7 @@ consumers: R2 (writer, tabel run/cakupan), R3 (/pipeline/status, deploy), A-P5 (
 
 ## 2. Keputusan yang butuh konfirmasi
 
-Rekomendasi agen, dipakai di seluruh dokumen ini. Status semua: **⏳ menunggu R1**.
+Rekomendasi agen, dipakai di seluruh dokumen ini. Status semua: **✅ disetujui R1** (Lanang, 2026-11-30, sesi review Claude Code). Perubahan berikutnya lewat CR.
 
 | ID | Keputusan | Rekomendasi | Alternatif (ditolak karena) |
 |---|---|---|---|
