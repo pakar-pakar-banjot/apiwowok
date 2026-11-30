@@ -33,9 +33,9 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import build_samples as bs
-import canonical_event as ce
-import validate_samples as vs
+import build_samples as bs  # noqa: E402 (needs the sys.path entry above)
+import canonical_event as ce  # noqa: E402 (needs the sys.path entry above)
+import validate_samples as vs  # noqa: E402 (needs the sys.path entry above)
 
 BBOX = (94.0, -11.5, 141.5, 6.5)  # W,S,E,N of the Phase 1 extraction (DQ-04)
 EXPECTED_DQ08 = {
@@ -204,7 +204,7 @@ def main() -> int:
     first, hits = bs.point_in_polygons(lon, lat, parts)
     region_stats, cross = Counter(), Counter()
     want = {}
-    for (src, rel, line, row), fi, nh in zip(sample, first, hits):
+    for (src, rel, line, row), fi, nh in zip(sample, first, hits, strict=True):
         m = manifest[rel]
         prov = {"source_file": rel, "source_file_sha256": m["sha256"],
                 "fetched_at_utc": ce.normalize_utc_timestamp(m["fetched_at_utc"]), "ingest_run_id": "audit"}  # fmt: skip

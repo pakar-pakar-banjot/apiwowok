@@ -9,7 +9,14 @@ Edit TASKS here, then regenerate. Do not hand-edit generated files.
 Stdlib only.
 """
 
-import csv, math, os, re, sys, pathlib, datetime as dt, collections
+import collections
+import csv
+import datetime as dt
+import math
+import os
+import pathlib
+import re
+import sys
 
 OUT = pathlib.Path(__file__).resolve().parents[1]
 D1 = dt.date(2026, 11, 19)  # A-22 (ASSUMPTION)
@@ -2350,7 +2357,12 @@ for n in reversed(order):
 busy = {r: [] for r in ROLE}
 start, finish, why_start = {}, {}, {}
 done = set()
-eligible = lambda n: all(d in done for d, _ in deps_of(n))
+
+
+def eligible(n):
+    return all(d in done for d, _ in deps_of(n))
+
+
 SHOULD = {T["id"] for T in TASKS if T["prio"] == "Should"}
 for _pass in (0, 1):
     pending = set(n for n in NODES if (n in SHOULD) == bool(_pass))
@@ -2415,7 +2427,7 @@ for T in TASKS:
     for alts in NEED.get(T["phase"], []):
         if not (alts & anc[T["id"]]):
             issues.append(f"{T['id']}: does not wait for {'/'.join(sorted(alts))}")
-    for d, ty in T["dep_list"]:
+    for d, _ty in T["dep_list"]:
         if T["prio"] == "Must" and d in ID and ID[d]["prio"] == "Should":
             issues.append(f"{T['id']}: Must depends on Should {d}")
 for T in TASKS:
@@ -2649,7 +2661,7 @@ for ph, name in PHASES.items():
             f"- **Pemilik (A) & pelaksana (R):** Role {T['owner']} ({ROLE[T['owner']][0]}) · **Kolaborator (C):** {T['collab'] or '—'}",
             f"- **Estimasi:** O {T['est'][0]} / M {T['est'][1]} / P {T['est'][2]} → PERT {T['te']} jam · **Rencana:** D{T['s_day']} ({T['s_date']}) – D{T['f_day']} ({T['f_date']})",
             f"- **Input:** {T['inputs'] or '—'}",
-            f"- **Dependensi:** "
+            "- **Dependensi:** "
             + ("; ".join(f"{disp(d)} ({DEP_TYPES[ty]})" for d, ty in T["dep_list"]) or "—"),
             f"- **Output:** {T['outputs']}",
             f"- **File dimiliki:** `{T['files']}`",
@@ -2689,7 +2701,7 @@ L = [
     "| Gerbang | Deskripsi | Prasyarat |",
     "|---|---|---|",
 ]
-for g, (ph, desc) in GATES.items():
+for g, (_ph, desc) in GATES.items():
     L.append(f"| {g} | {desc} | {', '.join(disp(d) for d, _ in GDEPS[g])} |")
 L += [
     "",
@@ -2740,7 +2752,7 @@ wr(OUT / "03-dependency-matrix.md", "\n".join(L) + "\n")
 sys.path.insert(
     0, str(pathlib.Path(__file__).resolve().parent)
 )  # `python -I` does not add the script dir
-import plan_status as PS
+import plan_status as PS  # noqa: E402 (needs the sys.path entry above)
 
 _trk = OUT / "13-progress-tracker.md"
 STATUS = PS.classify(
@@ -2836,7 +2848,7 @@ for r in ROLE:
     )
 tot_all = sum(sum(v.values()) for v in load.values())
 L += [
-    f"| **Tim** | "
+    "| **Tim** | "
     + " | ".join(f"{sum(load[r][p] for r in ROLE):.1f}" for p in PHASES)
     + f" | **{tot_all:.1f}** | {sum(capacity.values())} | {tot_all / sum(capacity.values()) * 100:.0f}% |",
     "",
@@ -2935,8 +2947,6 @@ L += (
 wr(OUT / "05-project-schedule.md", "\n".join(L) + "\n")
 
 # ---- prompt consistency: every task ID of a role appears in that role's prompt (ranges "X-P5-001…X-P5-010" expand)
-import re
-
 PROMPTS = {
     "A": "role-a-data-engineering.md",
     "B": "role-b-cassandra-engineering.md",
@@ -3127,13 +3137,13 @@ for r in ROLE:
     print(
         r,
         ROLE[r][0],
-        "load %.1f" % sum(load[r].values()),
+        f"load {sum(load[r].values()):.1f}",
         {p: round(v, 1) for p, v in load[r].items()},
-        "should %.1f" % should[r],
+        f"should {should[r]:.1f}",
     )
 for g in GATES:
-    print(g, "D%d" % max(1, day_of(finish[g] - 1e-9)))
-print("end D%d" % day_of(end_h - 1e-9), "sigma_h %.1f" % sigma)
+    print(g, f"D{max(1, day_of(finish[g] - 1e-9)):d}")
+print(f"end D{day_of(end_h - 1e-9):d}", f"sigma_h {sigma:.1f}")
 print("chain:", " -> ".join(disp(c) for c in chain))
 print("WARNINGS:", len(warnings))
 print("\n".join(warnings))

@@ -33,7 +33,7 @@ from datetime import date, datetime
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import canonical_event as ce
+import canonical_event as ce  # noqa: E402 (needs the sys.path entry above)
 
 SAMPLES = HERE / "canonical-events.sample.jsonl"
 CASES = HERE / "canonical-events.sample.cases.csv"
@@ -337,9 +337,12 @@ def selftest(evs: list[dict], schema: dict) -> list[str]:
     for _ in range(50):
         shuffled = evs[:]
         rng.shuffle(shuffled)
-        dt = lambda e: datetime.strptime(e["acq_datetime_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(
-            tzinfo=ce.UTC
-        )
+
+        def dt(e):
+            return datetime.strptime(e["acq_datetime_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=ce.UTC
+            )
+
         got = [
             ce.detection_id(
                 e["processing_level"],
@@ -429,7 +432,9 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
     def built_ok(e):
         return not schema_errors(e, schema) and not rule_errors(e)
 
-    utc = lambda d, t: ce.acq_datetime_utc(d, t)
+    def utc(d, t):
+        return ce.acq_datetime_utc(d, t)
+
     # acq_time padding and range (DQ-05)
     for t, hm in [("0", "00:00"), ("5", "00:05"), ("59", "00:59"), ("100", "01:00"), ("508", "05:08"),
                   ("2359", "23:59"), (" 508 ", "05:08")]:  # fmt: skip
@@ -513,7 +518,10 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
     check(
         "id: 5th decimal differs", base != ce.detection_id("SP", "N20", dt, "-2.88675", "116.2264")
     )
-    near_eq = lambda lat: ce.detection_id("NRT", "N20", dt, lat, "101.5")
+
+    def near_eq(lat):
+        return ce.detection_id("NRT", "N20", dt, lat, "101.5")
+
     check(
         "id: exponent == decimal form (FIRMS near-equator)",
         lambda: near_eq("-7e-05") == near_eq("-0.00007"),
@@ -540,7 +548,9 @@ def edge_errors(schema: dict) -> tuple[list[str], int]:
     sp, nrt = "VIIRS_NOAA20_SP", "VIIRS_NOAA20_NRT"
     nrt_prov = dict(_PROV, source_file="VIIRS_NOAA20_NRT/edge.csv")
     inside = ("63", "Kalimantan Selatan", 1)
-    be = lambda src, row, region=inside, prov=_PROV: ce.build_event(src, row, region, _BV, prov)
+
+    def be(src, row, region=inside, prov=_PROV):
+        return ce.build_event(src, row, region, _BV, prov)
 
     def sb(
         *a, **k
@@ -713,7 +723,7 @@ def trace_errors(evs: list[dict], data: pathlib.Path) -> list[str]:
         np.array([p[0] for p in pts]), np.array([p[1] for p in pts]), parts
     )
     want_coords = {}
-    for e, r, fi, nh in zip(evs, rows, first, hits):
+    for e, r, fi, nh in zip(evs, rows, first, hits, strict=True):
         if r is None:
             continue
         row, m = r

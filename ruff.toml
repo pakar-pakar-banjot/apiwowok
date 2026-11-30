@@ -18,14 +18,3 @@ select = ["E", "W", "F", "I", "B", "UP"]
 # Panjang baris diurus `ruff format`; E501 hanya akan menandai string/komentar panjang yang tidak bisa dipecah
 # formatter. Default ruff juga tidak menyalakan E501.
 ignore = ["E501"]
-
-[lint.per-file-ignores]
-# File yang sudah ada sebelum konfigurasi ini (A-P4-002, 2026-11-30). Sudah di-`ruff format` tanpa mengubah
-# AST; temuan lint di bawah sengaja TIDAK diperbaiki karena perbaikannya mengubah kode. Pemilik file boleh
-# memperbaikinya lalu menghapus kodenya dari daftar ini. File baru tidak boleh ditambahkan ke sini.
-"deploy/scripts/check_env.py" = ["UP035", "UP045"]
-"docs/03-specs/data/samples/audit_raw_zone.py" = ["B905", "E402"]
-"docs/03-specs/data/samples/build_samples.py" = ["B905", "E402"]
-"docs/03-specs/data/samples/validate_samples.py" = ["B905", "E402", "E731"]
-"docs/10-execution-plan/tools/build_plan.py" = ["B007", "E401", "E402", "E731", "F541", "F811", "I001", "UP031"]
-"docs/10-execution-plan/tools/task.py" = ["E401", "E402", "I001"]

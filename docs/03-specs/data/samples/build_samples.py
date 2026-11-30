@@ -24,7 +24,7 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import canonical_event as ce
+import canonical_event as ce  # noqa: E402 (needs the sys.path entry above)
 
 BOUNDARY_DIR = "big_kabkota_2026_06_off0.001"
 BOUNDARY_SHA256 = (
@@ -232,7 +232,7 @@ def main() -> int:
     first, hits = point_in_polygons(lon, lat, parts)
 
     events = []
-    for (src, rel, line_no, row), fi, nh in zip(cand, first, hits):
+    for (src, rel, line_no, row), fi, nh in zip(cand, first, hits, strict=True):
         m = manifest[rel]
         region = None
         if fi >= 0:

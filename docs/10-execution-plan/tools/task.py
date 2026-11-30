@@ -14,14 +14,19 @@ Exit codes: 0 = OK / READY · 1 = STOP (blocked, file outside the area, task alr
 Stdlib only.
 """
 
-import csv, fnmatch, pathlib, re, subprocess, sys
+import csv
+import fnmatch
+import pathlib
+import re
+import subprocess
+import sys
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
 TOOLS = pathlib.Path(__file__).resolve().parent
 PLAN = TOOLS.parent
 ROOT = PLAN.parents[1]
 sys.path.insert(0, str(TOOLS))  # `python -I` does not add the script dir
-import plan_status as PS
+import plan_status as PS  # noqa: E402 (needs the sys.path entry above)
 
 GRAPH, WBS, TRACKER = (
     PLAN / "04-dependency-graph.mmd",
