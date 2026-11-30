@@ -4,14 +4,14 @@
 > File ini adalah **ringkasan dan penunjuk**. Sumber kebenaran tetap dokumen yang dirujuk. Jika ada konflik, dokumen yang dirujuk yang berlaku, dan file ini wajib diperbaiki.
 > Diperbarui setiap kali melewati gerbang fase atau ada keputusan baru.
 
-Terakhir diperbarui: **2026-11-22** (setelah G1).
+Terakhir diperbarui: **2026-11-30** (setelah G2).
 
 ## 1. Posisi saat ini
 
 | Item | Nilai |
 |---|---|
-| Fase aktif | **Fase 2 — Requirements & semantik data** (mulai 2026-11-22, setelah G1). Syarat masuk G2: D-P2-001…003, C-P2-001, A-P2-001, B-P2-001. Fase 1 ditutup: [laporan Fase 1](01-dataset/README.md). C-P1-001 (toolchain & cloud) belum dikerjakan; bukan syarat G1. |
-| Gerbang terakhir | **G1 (dataset feasibility) disetujui 2026-11-22** (4/4); sebelumnya GATE-EP dan G0 disetujui 2026-11-19 |
+| Fase aktif | **Fase 3 — Spesifikasi & kontrak** dan **Fase 4 — Development harness** (setelah G2, 2026-11-29). Syarat masuk G3: A-P3-001/002, B-P3-001/002/003, C-P3-001/002, D-P3-001 ([10 §G3](10-execution-plan/10-phase-gates.md)). Fase 2 ditutup: requirements di [docs/02-requirements/](02-requirements/), semantik data dan query di [docs/03-specs/](03-specs/). C-P1-001 (toolchain & cloud) masih berjalan (PR #24). |
+| Gerbang terakhir | **G2 (requirements) disetujui 2026-11-29** (4/4); sebelumnya G1 2026-11-22, GATE-EP dan G0 2026-11-19 |
 | Kalender kerja | D1 = 2026-11-19 … D21 = 2026-12-09 (asumsi A-22; presentasi diasumsikan 2026-12-10, HD-23). Jadwal yang berlaku: [05-project-schedule](10-execution-plan/05-project-schedule.md) (CR-04): G1 D3 · G2 D7 · G3/G4 D8 · G5/G6 D14 · freeze D17 · G7 D18 · G8 D20 |
 | Tim | R1/A **Lanang** (Data/ETL; GitHub `r3gulus-4rcturus`) · R2/B **Abi Funn** (Cassandra + **koordinator**; `Benhanan14406`) · R3/C **Zita** (Backend & DevOps; `nayraarr`) · R4/D **Abigail** (Frontend & Delivery; `namarabigail`). 4 jam/hari; R1 & R3 ±5 jam/hari pada D9–D15 ([01-role-charters](10-execution-plan/01-role-charters.md)) |
 | Repo | `github.com/pakar-pakar-banjot/apiwowok`. Fase 0, rencana eksekusi, Fase 1, dan G1 sudah di `main` (PR #1). **PR tugas langsung ke `main`; pengelompokan per fase lewat GitHub Milestone `P1`…`P8`** ([AGENTS.md §5a](../AGENTS.md#5a-branch-pr-dan-milestone-wajib)); tag `g<N>-approved` di `main` saat gerbang disetujui. Branch fase (`phase/p2-requirements`, `phase/p4-harness`) tidak dipakai lagi sejak 2026-11-26. |
@@ -55,7 +55,10 @@ Sumber kebenaran: [04-open-questions-register.md](00-discovery/04-open-questions
 | Tumpang tindih NRT/SP | Satu produk per (satelit, tanggal UTC): SP bila tersedia, NRT sesudahnya; penggantian NRT→SP per tanggal, bukan per deteksi | HD-10 (G1) |
 | Kualitas data | DQ-01 … DQ-15: tolak hanya yang rusak, sisanya diberi flag. Tipe non-vegetasi dihitung semua + filter opsional (periode SP); tanpa snapping titik tepi | HD-11 (G1), [06](01-dataset/06-data-quality-rules.md) |
 | Zona waktu | Simpan UTC; tanggal agregasi/tampilan per zona waktu provinsi (WIB/WITA/WIT) | OQ-08 |
-| Confidence | Simpan semua; default tampilan diputuskan di Fase 2 | OQ-09 |
+| Confidence | Simpan semua; default tampilan semua kelas (`l`+`n`+`h`) dengan filter menonjol | OQ-09, HD-12 (G2) |
+| Semantik agregat | Nasional = jumlah 38 provinsi tanpa `OUTSIDE`; default satelit NOAA-20 (gabungan = penjumlahan + peringatan, tanpa dedup); ranking absolut; filter tipe nonaktif bila rentang memuat NRT | HD-29…HD-32 (G2), [SEM](03-specs/data/01-data-semantics.md) |
+| Requirements | 32 FR + AC; 36 NFR berangka (`RECOMMENDATION` sampai dikalibrasi); query aplikasi Q-01…Q-08 | HD-13 (G2), [02-requirements](02-requirements/), [Q-xx](03-specs/database/01-query-requirements.md) |
+| MVP & descoping | 27 FR Must + 5 Should; urutan potong B-P4-002 → Should Fase 6 → B-P7-003 → A-P7-003; default ringkasan 30 hari, timeline otomatis | HD-20, HD-33…HD-36 (G2), [MVP lock](02-requirements/03-mvp-lock.md) |
 | Titik di luar provinsi | Simpan dengan status wilayah khusus; keluarkan dari ranking; laporkan jumlahnya | OQ-11 |
 | Sumber statis | Pakai field `type` bila ada; jika tidak ada, nyatakan sebagai keterbatasan | OQ-12 |
 | Eksperimen | Bucketing partisi = Must; replikasi/failure 3 node = Should (boleh di laptop sesuai [07](00-discovery/07-three-node-laptop-spec.md)) | OQ-13, OQ-14 |
@@ -89,7 +92,7 @@ Detail lengkap dan tautan sumber: [08 §7](00-discovery/08-data-source-alternati
 | Tindak lanjut HD-08: konfirmasi lisensi BIG (siapa yang menghubungi BIG belum ditetapkan); evaluasi B5 bila BIG tidak memadai | Sebelum hosting publik (OQ-21) |
 | OQ-23–OQ-27 (cloud: penyedia, Cassandra di cloud, lokasi poller, keamanan, alur kerja tanpa Docker) | Fase 3–4 / ≤ D12 |
 | NA-05 repo privat; NA-06 ritme komunikasi; NA-07 opsi cloud | Tim |
-| Keputusan G2–G4: HD-12–HD-21 | [12](10-execution-plan/12-human-decision-register.md) |
+| Keputusan G3–G4: HD-14, HD-15, HD-17–HD-19, HD-21 (HD-12, HD-13, HD-20 sudah diputuskan di G2) | [12](10-execution-plan/12-human-decision-register.md) |
 
 ## 7. Rencana Fase 1 (Dataset Feasibility)
 
@@ -120,3 +123,4 @@ Batasan Fase 1:
 | 2026-11-19 | Fase 1 dimulai (inventaris sumber, evaluasi batas, unduhan sampel; di `main` `9214337`). Rencana eksekusi disusun; **GATE-EP disetujui**: semua rekomendasi HD-01–07 dan HD-22–24 diterima, termasuk anggota↔peran, koordinator R2, mekanisme gerbang 3/4 + pemilik area, dan HD-07(b). CR-01, CR-02, CR-04 disetujui. |
 | 2026-11-19 | **HD-06 diganti:** tidak ada review wajib antar peran; tugas selesai saat seorang manusia mengisi `disetujui:`, dan dependensi Hard hanya butuh persetujuan itu. Protokol agen wajib di [AGENTS.md](../AGENTS.md) + `tools/task.py` (cek tugas dari graf dependensi). |
 | 2026-11-22 | **G1 disetujui** (4/4: Lanang, Abi Funn, Zita, Abigail; suara Zita & Abigail disampaikan Lanang). Keputusan: periode 2023-01-01 sampai sekarang (HD-09); NOAA-20 + NOAA-21, SP lalu NRT; tumpang tindih per (satelit, tanggal UTC) (HD-10); batas BIG Juni 2026, cadangan B5, lisensi masih dikonfirmasi (HD-08); DQ-01 … DQ-15 (HD-11); polling 15 menit (R1); [CR-03](change-requests/CR-03.md) diterapkan ke register asumsi. X-P1-902 didelegasikan Abi Funn ke Lanang. |
+| 2026-11-29 | **G2 disetujui** (4/4: Lanang, Abi Funn, Zita, Abigail; 15.00 WIB; disampaikan Lanang di sesi Claude Code 2026-11-30). Semua rekomendasi Fase 2 diterima: default confidence semua kelas (HD-12); angka NFR §11 (HD-13); urutan descoping (HD-20); KEP-02…05 dan Q-1…Q-6 dicatat sebagai HD-29…HD-36. X-P2-901 didelegasikan Abi Funn ke Lanang. |
