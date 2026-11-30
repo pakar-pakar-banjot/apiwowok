@@ -1,0 +1,76 @@
+# Hook pre-commit bersama (tugas A-P4-002). Isi sesuai 08-automation-strategy: lint, end-of-file,
+# deteksi secret, larangan file besar, `.env`, dan `data/`.
+# Hook tidak boleh dilewati (`git commit --no-verify`) tanpa izin manusia.
+#
+# PANDUAN VENV (Python 3.13 sesuai ADR-001; laptop boleh 3.11–3.13, image & CI memakai 3.13)
+#
+#   Dengan uv (disarankan; uv bisa mengunduh Python 3.13 sendiri):
+#     uv venv --python 3.13 .venv
+#     uv pip install --python .venv pre-commit
+#   Tanpa uv:
+#     python3.13 -m venv .venv                 # Windows: py -3.13 -m venv .venv
+#     .venv/bin/pip install pre-commit         # Windows: .venv\Scripts\pip install pre-commit
+#
+#   Aktifkan: source .venv/bin/activate        # Windows: .venv\Scripts\activate
+#   Pasang hook (sekali per clone):  pre-commit install
+#   Cek seluruh repo:                pre-commit run --all-files
+#
+#   - `.venv/` di root diabaikan Git. Venv ini hanya untuk alat (pre-commit); dependensi tiap komponen
+#     (pytest, pandas, cassandra-driver, ...) dikunci di lock file komponennya (pipeline/, api/, db/; ADR-001).
+#   - ruff tidak perlu dipasang: pre-commit memasang versi yang dikunci di `rev` di bawah. Konfigurasinya di ruff.toml.
+#   - Hook gitleaks dibangun dari sumber Go; pre-commit mengunduh toolchain Go sendiri bila belum ada,
+#     jadi run pertama butuh internet dan ±1–2 menit.
+#   - Versi `rev` diperbarui lewat PR (`pre-commit autoupdate`), bukan diam-diam.
+
+minimum_pre_commit_version: "4.0.0"
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+        # File hasil build_plan.py DILARANG diedit manual (AGENTS.md §3 aturan 2).
+        exclude: '^docs/10-execution-plan/0[2-5]-'
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: check-merge-conflict
+      - id: check-yaml
+        # Compose memakai tag khusus (`!override`, `!reset`); cek sintaks saja.
+        args: ["--unsafe"]
+      - id: check-toml
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      # gitleaks tidak andal untuk MAP_KEY FIRMS (diuji 2026-11-30 dengan nilai palsu): key di path URL
+      # tidak terdeteksi, dan `MAP_KEY=...` hanya terdeteksi bila entropi nilainya cukup tinggi. Pola khusus:
+      # nilai alfanumerik ≥20 karakter pada `MAP_KEY=`/`map_key:` atau di path URL API/WFS FIRMS.
+      # MAP_KEY tim = 32 karakter hex huruf kecil (VERIFIED 2026-11-30, hanya panjang & jenis karakter yang dicek).
+      - id: forbid-firms-map-key
+        name: larang MAP_KEY FIRMS di file
+        language: pygrep
+        entry: '(map_?key["'']?\s*[:=]\s*["'']?[a-z0-9]{20,}|/api/[a-z_]+/(csv|json|kml)/[a-z0-9]{20,}|/w[mf]s/[a-z_]+/[a-z0-9]{20,})'
+        args: ["--ignore-case"]
+      - id: forbid-env-files
+        name: larang commit file .env (rahasia; pakai .env.example)
+        language: fail
+        entry: "File .env berisi rahasia dan DILARANG di-commit (AGENTS.md §4):"
+        files: '(^|/)\.env(\..+)?$'
+        exclude: '(^|/)\.env\.example$'
+      - id: forbid-data-dir
+        name: larang commit data/ (data mentah lokal)
+        language: fail
+        entry: "Data mentah di data/ DILARANG di-commit (AGENTS.md §5):"
+        files: '(^|/)data/'
+        exclude: '^docs/03-specs/data/'
