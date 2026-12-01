@@ -1,0 +1,27 @@
+# API read-only NusaFire (Role C, R3). Tugas C-P6-001 (skeleton) dst.
+# Python 3.13 dan versi pustaka sesuai ADR-001; dependensi di-lock di uv.lock (NFR-30).
+# Tambah dependensi lewat PR dengan alasan.
+
+[project]
+name = "nusafire-api"
+version = "0.1.0"
+description = "NusaFire read-only API (FastAPI) over Cassandra; contract: docs/03-specs/api/openapi.yaml"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
+    "cassandra-driver==3.30.1",
+]
+
+[dependency-groups]
+# httpx2: TestClient Starlette 1.x (httpx biasa sudah deprecated di sana). pyyaml + jsonschema: contract test terhadap openapi.yaml.
+dev = ["pytest>=9", "httpx2", "pyyaml>=6", "jsonschema>=4.24"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib", "-ra"]
