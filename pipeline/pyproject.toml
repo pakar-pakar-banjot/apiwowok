@@ -1,0 +1,21 @@
+# Paket pipeline ETL NusaFire (Role A, R1). Tugas A-P4-001.
+# Python 3.13 sesuai ADR-001; dependensi di-lock di uv.lock (NFR-30). Tambah dependensi lewat PR dengan alasan.
+
+[project]
+name = "nusafire-pipeline"
+version = "0.1.0"
+description = "NusaFire ETL: NASA FIRMS VIIRS hotspots -> canonical events -> Cassandra (via R2 writer)"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=9"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib", "-ra"]
