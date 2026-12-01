@@ -24,6 +24,8 @@
 
 **Status di graf dan tracker:** ✅ selesai · ⏳ menunggu persetujuan · 🔧 berjalan · ▶ siap · ⛔ terblokir. **Selesai (✅) = seorang manusia, anggota tim mana pun, mengisi `disetujui:` di tracker.** Tidak ada review atau persetujuan wajib dari peran lain. Dependensi **Hard / Interface / Human approval** wajib ✅ sebelum mulai; **Soft** tidak memblokir (catat asumsinya di PR). Tugas terblokir hanya boleh dimulai bila manusia mengizinkan secara eksplisit; kutip izinnya (siapa, kapan) di PR.
 
+**Playbook per langkah.** Protokol ini dijabarkan langkah demi langkah di [`.claude/skills/`](.claude/skills/README.md): `next-task` (1–3), `task-explain`, `implement` (1–7, 9), `explain-implementation` (penjelasan hasil sebelum langkah 8), `update-tracker` (8), `submit-pr` (9), `review-task`, `approve-and-update` (mencatat `disetujui:`). Claude Code memakainya sebagai slash command. Agen lain membaca `SKILL.md`-nya dan menjalankan langkahnya. Bila playbook dan file ini berbeda, file ini yang berlaku.
+
 **Sesi tanpa tugas.** Pertanyaan, penjelasan, dan pemeriksaan read-only cukup langkah 1. Perintah git/administratif yang diminta manusia secara eksplisit (merge, push, branch) dijalankan persis seperti diminta. **Setiap perubahan file WAJIB punya task ID yang lolos langkah 4**, kecuali manusia secara eksplisit menyebut file yang harus diubah. Dalam hal itu, tulis di laporan bahwa perubahannya di luar WBS.
 
 ## 2. Anggaran baca (WAJIB hemat)
