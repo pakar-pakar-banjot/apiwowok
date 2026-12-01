@@ -29,14 +29,14 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **14 / 14 / 31** |
-| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 3 / 20** |
+| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 1 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 4 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **7 / 7 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 4 / 4 / 11 | 6 / 6 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **32 / 32 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 4 / 5 / 11 | 6 / 6 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **32 / 33 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
-Menunggu persetujuan manusia: tidak ada.
+Menunggu persetujuan manusia: B-P3-001.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -117,7 +117,7 @@ Menunggu persetujuan manusia: tidak ada.
 
 ### P3 — Architecture & Technical Specs
 
-- [ ] **B-P3-001** Access pattern matrix · R2 · bukti: — · disetujui: —
+- [x] **B-P3-001** Access pattern matrix · R2 · bukti: docs/03-specs/database/02-access-patterns.md (2026-11-30) · disetujui: —
 - [ ] **B-P3-002** Model data logis & fisik + spesifikasi CQL · R2 · bukti: — · disetujui: —
 - [ ] **B-P3-003** Strategi read model/agregat & rebuild · R2 · bukti: — · disetujui: —
 - [ ] **B-P3-004** Rencana eksperimen Cassandra · R2 · bukti: — · disetujui: —
