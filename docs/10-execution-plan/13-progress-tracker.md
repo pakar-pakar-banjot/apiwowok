@@ -28,15 +28,15 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
-| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **14 / 14 / 31** |
-| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 2 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 5 / 20** |
-| Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **7 / 7 / 25** |
+| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **15 / 15 / 31** |
+| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 2 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **4 / 5 / 20** |
+| Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **8 / 8 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 4 / 6 / 11 | 6 / 6 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **32 / 34 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 6 / 7 / 11 | 7 / 7 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **35 / 36 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
-Menunggu persetujuan manusia: B-P3-001, B-P3-004.
+Menunggu persetujuan manusia: B-P3-004.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -161,7 +161,7 @@ Menunggu persetujuan manusia: B-P3-001, B-P3-004.
 ### P3 — Architecture & Technical Specs
 
 - [x] **C-P3-001** Arsitektur end-to-end + ADR stack · R3 · bukti: branch `c/C-P3-001-architecture`, 2026-11-29; docs/03-specs/architecture/01-architecture.md (11 komponen, semua punya pemilik + tautan ke 06), adr/ADR-001-stack-versions.md, adr/ADR-002-local-cloud-parity.md; dimulai sebelum G2 atas izin Zita (R3) 2026-11-29; query = ASSUMPTION sampai B-P2-001 · disetujui: Abigail (R4), 2026-11-30, approve PR #25 di GitHub
-- [ ] **C-P3-002** Kontrak API v1 (OpenAPI) · R3 · bukti: branch `c/C-P3-002-openapi-contract`, 2026-12-01: `docs/03-specs/api/openapi.yaml` (OpenAPI 3.1, 10 operasi GET, setiap `/api/v1/*` punya `x-query` Q-01…Q-08, contoh dihitung dari 26 sampel canonical oleh `tools/build_examples.py`) + `01-api-notes.md` (traceability endpoint↔Q-xx↔FR/NFR, keputusan API-01…14, kebutuhan kolom ke B-P3-002). `validate_openapi.py` (openapi-spec-validator 0.8.4) → spec OK, 69 contoh, `ERRORS: 0`; uji negatif 5/5 terdeteksi; `build_examples.py --check` OK; payload 5.000 titik ≈ 1,88 MB (estimasi, NFR-07). Belum terpenuhi: persetujuan cakupan kebutuhan UI oleh R4 (kriteria ke-3) · disetujui: —
+- [x] **C-P3-002** Kontrak API v1 (OpenAPI) · R3 · bukti: PR #41, 2026-12-01: `docs/03-specs/api/openapi.yaml` (OpenAPI 3.1, 10 operasi GET, setiap `/api/v1/*` punya `x-query` Q-01…Q-08, contoh dihitung dari 26 sampel canonical oleh `tools/build_examples.py`) + `01-api-notes.md` (traceability endpoint↔Q-xx↔FR/NFR, keputusan API-01…14, kebutuhan kolom ke B-P3-002). `validate_openapi.py` (openapi-spec-validator 0.8.4) → spec OK, 69 contoh, `ERRORS: 0`; uji negatif 5/5 terdeteksi; `build_examples.py --check` OK; payload 5.000 titik ≈ 1,88 MB (estimasi, NFR-07). Cakupan kebutuhan UI disetujui R4 lewat approve PR #41 · disetujui: Abigail (R4), 2026-12-01, approve PR #41 di GitHub
 - [x] **C-P3-003** ADR deployment & keamanan (OQ-24–OQ-26) · R3 · bukti: branch `c/C-P3-003-deployment-security-adr`, 2026-11-30: ADR-003-deployment.md (OQ-23/24/25: VM tunggal self-managed, poller di VM, backfill dari salinan raw zone; kriteria K1–K6; biaya Azure B2as_v2 ±$24,66/10 hari dari Azure Retail Prices API) + ADR-004-security.md (17 kontrol SEC-01…17, 14 Must / 3 Should; cek skrip: 17/17 punya verifikasi); keputusan HD-16 menunggu manusia · disetujui: Lanang (R1), 2026-11-30, approve PR #31 di GitHub
 
 ### P4 — Development Harness
