@@ -28,15 +28,15 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
-| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **14 / 14 / 31** |
-| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 2 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **3 / 5 / 20** |
+| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **15 / 15 / 31** |
+| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 2 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **4 / 5 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **7 / 7 / 25** |
-| Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 0 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 5 / 23** |
+| Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 1 / 1 | 1 / 1 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **5 / 6 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 4 / 6 / 11 | 6 / 6 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **32 / 34 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 5 / 7 / 11 | 7 / 7 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **34 / 36 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
-Menunggu persetujuan manusia: B-P3-001, B-P3-004.
+Menunggu persetujuan manusia: D-P3-001, B-P3-004.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -210,7 +210,7 @@ Menunggu persetujuan manusia: B-P3-001, B-P3-004.
 
 ### P3 — Architecture & Technical Specs
 
-- [ ] **D-P3-001** Spesifikasi UI + wireframe low-fi · R4 · bukti: — · disetujui: —
+- [x] **D-P3-001** Spesifikasi UI + wireframe low-fi · R4 · bukti: draf agen 2026-12-01, branch d/D-P3-001-ui-spec: docs/03-specs/ui/01-ui-spec.md + wireframes/ (4 file, diagram teks); 3 rute (Dashboard, Bandingkan, Status), 31 ID elemen ↔ field API; skrip cek: setiap ID wireframe punya baris di tabel §7, semua nama field ada di draf OpenAPI C-P3-002 (branch c/C-P3-002-openapi-contract, belum di-merge, dibaca 2026-12-01 20:31), setiap FR UI punya elemen, 47 AC yang diacu ada di dokumen FR (LULUS); 9 pertanyaan ke R3 (G-1…G-9) dan 9 keputusan terbuka G3 (O-UI-1…9); review silang C belum dilakukan; teks disclaimer final tetap HD-25 · disetujui: —
 
 ### P4 — Development Harness
 
