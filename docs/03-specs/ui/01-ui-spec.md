@@ -1,7 +1,7 @@
 # 01 — Spesifikasi UI (D-P3-001)
 
 > Fase 3 · Draf agen 2026-12-01 · Pemilik: R4 (Abigail) · Status: `RECOMMENDATION`, menunggu persetujuan G3 (perilaku UI).
-> Input: [FR + AC](../../02-requirements/01-functional-requirements.md) (G2 disetujui 2026-11-29), [MVP lock](../../02-requirements/03-mvp-lock.md), [NFR](../../02-requirements/02-non-functional-requirements.md), [kebutuhan query Q-01…Q-08](../database/01-query-requirements.md), [kontrak antarmuka 06 §D–E](../../10-execution-plan/06-interface-contracts.md), dan **draf OpenAPI C-P3-002** (branch `c/C-P3-002-openapi-contract`, dibaca 2026-12-01 20:31 WIB, **belum di-merge**; nama field di §7 mengikuti draf itu dan berubah bila drafnya berubah).
+> Input: [FR + AC](../../02-requirements/01-functional-requirements.md) (G2 disetujui 2026-11-29), [MVP lock](../../02-requirements/03-mvp-lock.md), [NFR](../../02-requirements/02-non-functional-requirements.md), [kebutuhan query Q-01…Q-08](../database/01-query-requirements.md), [kontrak antarmuka 06 §D–E](../../10-execution-plan/06-interface-contracts.md), dan **OpenAPI C-P3-002** ([`docs/03-specs/api/openapi.yaml`](../api/openapi.yaml), sudah di `main`; dibaca dan dicek ulang 2026-12-01). Nama field di §7 mengikuti file itu. Statusnya masih menunggu G3, jadi nama field bisa berubah lewat CR dan spec ini ikut berubah.
 > Serah-terima: R3 (Zita) untuk C-P3-002 (setiap elemen data ↔ field), R2 (Abi Funn) untuk cek kebutuhan baca, koordinator untuk X-P3-901.
 > Label: [legenda](../../00-discovery/README.md#label-status-informasi). Wireframe: [`wireframes/`](wireframes/) (diagram teks, low-fi).
 
@@ -99,7 +99,7 @@ Setiap panel punya empat state yang dapat dibedakan: **memuat**, **kosong**, **g
 
 ## 7. Tabel interaksi ke kebutuhan data
 
-Kriteria penerimaan D-P3-001: setiap elemen data di wireframe ↔ field API yang diminta. Nama field mengikuti **draf C-P3-002** (`operationId` di kolom endpoint). "Param" = parameter query. Semua respons juga membawa `data_updated_at` dan `notices` (tidak diulang di tiap baris kecuali dipakai).
+Kriteria penerimaan D-P3-001: setiap elemen data di wireframe ↔ field API yang diminta. Nama field mengikuti **`openapi.yaml` C-P3-002** (`operationId` di kolom endpoint). "Param" = parameter query. Semua respons juga membawa `data_updated_at` dan `notices` (tidak diulang di tiap baris kecuali dipakai).
 
 | ID | Elemen | Endpoint | Param | Field respons yang dipakai | FR / AC |
 |---|---|---|---|---|---|
@@ -158,11 +158,11 @@ Semua teks ini `RECOMMENDATION`. Teks final disclaimer adalah HD-25 (D-P6-005).
 - NASA FIRMS: teks diambil **persis** dari halaman Acknowledgments FIRMS. Teks itu belum disalin ke repo: `UNKNOWN` sampai dibaca dan ditempel dengan sumbernya.
 - BIG (batas wilayah): teks dan versi dari A-P5-009 dan `boundary_version`.
 
-## 9. Pertanyaan untuk R3 (Zita), dari pembacaan draf C-P3-002
+## 9. Pertanyaan untuk R3 (Zita), dari pembacaan C-P3-002
 
 | ID | Temuan | Usulan UI |
 |---|---|---|
-| G-1 | Kontrak 06 §D menyebut `/meta` memuat atribusi, tetapi draf `Meta` tidak punya field atribusi. | Atribusi jadi teks statis di UI (§8); konfirmasi atribusi tidak diminta dari API |
+| G-1 | Kontrak 06 §D menyebut `/meta` memuat atribusi, tetapi skema `Meta` belum punya field atribusi. `01-api-notes.md` butir 5 sudah mencatatnya: field `attribution` ditambahkan (versi minor) setelah teks final ada (HD-25). | Sampai itu, atribusi teks statis di UI (§8); setelah field ada, UI membacanya dari `getMeta` |
 | G-2 | `freshness` (ok/warning/stale) hanya ada di `getPipelineStatus`, sedangkan `SH-3` ada di setiap halaman. `getMeta` hanya punya `latest_acq_datetime_utc`. | UI memanggil `getPipelineStatus?limit=1` di setiap halaman (satu panggilan ekstra), atau `getMeta` ikut memuat `freshness` |
 | G-3 | Kesegaran ada per **sumber** (4: NOAA-20/21 × SP/NRT), UI menampilkan per **satelit**. | Per satelit tampilkan sumber dengan `latest_acq_datetime_utc` terbaru; konfirmasi aturan ini |
 | G-4 | Menonaktifkan `SH-2e` mengandalkan `satellites[].sp_end_date` dan konversi tanggal lokal → UTC di UI. | Konfirmasi aturan, atau tambah penanda di `Summary` bahwa rentang memuat NRT |
@@ -212,4 +212,4 @@ Agen hanya menyusun opsi dan rekomendasi; keputusan di tangan tim (STATUS §2 bu
 
 ## 12. Cek kriteria penerimaan
 
-Hasil skrip pemeriksaan (ditempel di `bukti:` tracker dan deskripsi PR) menyatakan: setiap ID elemen di wireframe punya baris di §7; setiap nama field di §7 ada di draf C-P3-002; setiap FR UI punya elemen di §11.
+Hasil skrip pemeriksaan (ditempel di `bukti:` tracker dan deskripsi PR) menyatakan: setiap ID elemen di wireframe punya baris di §7; setiap nama field di §7 ada di `openapi.yaml` (C-P3-002); setiap FR UI punya elemen di §11.
