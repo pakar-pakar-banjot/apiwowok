@@ -58,7 +58,7 @@ consumers: R3 (Zita — C-P3-002), R1 (Lanang — validasi kompatibilitas B-P3-0
 ### 4.2 `Q-02` & `Q-04` — `daily_province_aggregates` & `OUTSIDE` (`FR-02`)
 - `local_month` berformat `YYYY-MM` (dari `local_date`).
 - Untuk `Q-02` (ringkasan nasional/provinsi) dan `Q-04` (ranking 38 provinsi), repository menjumlahkan `detection_count` (atau `veg_detection_count` bila `exclude_non_veg = true`) per `province_code` dan per `confidence_raw`, lalu mengurutkan `DESC` dengan tie-break `province_code ASC` (`AC-06.3`).
-- **Jumlah `OUTSIDE` (`FR-02`):** Sesuai `SEM-02` dan `CE-03`, deteksi `OUTSIDE` tidak masuk ke tabel layanan deteksi maupun ranking. Jumlah `OUTSIDE` per `(source_acq_date_utc, satellite, confidence_raw)` dicatat oleh ETL ke partisi khusus atau tabel ringan `daily_outside_counts` (1 partisi per tahun, < 2.200 baris/tahun, < 250 KB) untuk dibaca bersama `Q-02`.
+- **Jumlah `OUTSIDE` (`FR-02`):** Sesuai `SEM-02` dan `CE-03`, deteksi `OUTSIDE` tidak masuk ke tabel layanan deteksi maupun ranking. Jumlah `OUTSIDE` per `(source_acq_date_utc, satellite, confidence_raw)` dicatat oleh ETL ke tabel ringan **`daily_outside_counts`** (partition key `(acq_year)`, clustering key `(source_acq_date_utc ASC, satellite ASC, confidence_raw ASC)`, < 2.200 baris/tahun, < 250 KB) untuk dibaca bersama `Q-02` pada endpoint `/summary`.
 
 ### 4.3 `Q-03` — `timeline_aggregates`
 - `scope_key` bernilai `'NATIONAL'` atau `province_code` (38 kode BIG).
@@ -68,7 +68,11 @@ consumers: R3 (Zita — C-P3-002), R1 (Lanang — validasi kompatibilitas B-P3-0
 ### 4.4 `Q-05` — `detections_by_province_date` & Pemotongan Deterministik (`KEP-05`)
 - Clustering key `(frp DESC, acq_datetime_utc DESC, detection_id ASC)` langsung menyelaraskan urutan fisik Cassandra dengan aturan pemotongan deterministik `KEP-05` / `SEM-12`.
 - Karena ukuran partisi maksimal terukur hanya **13.217 baris (±5,3 MB)** dan p99 hanya **970 baris (±0,39 MB)**, tidak diperlukan sub-bucketing tambahan pada kunci partisi.
-- Repository memanggil query per `local_date` dalam rentang `≤ 7` hari (`NFR-08`), menyaring `satellite`, `confidence_raw`, dan opsional `type = 0` di memori, menggabungkan lalu memotong deterministik hingga `limit` (`2.000` default, `5.000` maks per `NFR-06`). Nilai `total_count` untuk notice `truncated=true` (`FR-03`) diambil dari `Q-02`.
+- Repository memanggil query per `local_date` dalam rentang `≤ 7` hari (`NFR-08`), menyaring `satellite`, `confidence_raw`, dan opsional `type = 0` di memori, menggabungkan lalu memotong deterministik hingga `limit` (`2.000` default, `5.000` maks per `NFR-06`). Nilai `total_count` untuk notice `truncated=true` (`FR-03`) diambil dari `Q-02` (menggunakan `veg_detection_count` bila `exclude_non_veg = true`).
+
+### 4.5 `Q-06` — `daily_frp_histogram` (Batas Bin FRP, `Should`)
+- Menggunakan **8 bin tetap** (`RECOMMENDATION`, diselaraskan dengan `D-P3-001`, satuan MW): `[0, 5)`, `[5, 10)`, `[10, 20)`, `[20, 50)`, `[50, 100)`, `[100, 200)`, `[200, 500)`, `[500, +∞)`.
+- `frp_bin` disimpan sebagai kode/label terurut (`01_0-5`, `02_5-10`, …, `08_500+`) agar urutan clustering `ASC` langsung sesuai urutan bin.
 
 ---
 
