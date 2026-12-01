@@ -1,7 +1,15 @@
 # pipeline/ — ETL NusaFire (Role A, R1)
 
-Kode paket pipeline (struktur modul, `pyproject.toml`, fixtures) menyusul di tugas A-P4-001. Dokumen ini sekarang berisi
-**panduan tooling Python bersama** (A-P4-002) yang berlaku untuk **semua kode Python di repo**: `pipeline/`, `api/`, `db/`,
+Paket pipeline (A-P4-001): `pyproject.toml` + `uv.lock`, modul `src/nusafire_pipeline/` (satu modul per tahap ETL
+S1–S8, [03-etl-spec §3](../docs/03-specs/data/03-etl-spec.md#3-tahap); implementasi di A-P5), dan test di `tests/`
+dengan fixtures data nyata ([`tests/fixtures/README.md`](tests/fixtures/README.md)). Jalankan test dari root repo:
+
+```bash
+uv sync --project pipeline
+uv run --project pipeline pytest pipeline
+```
+
+Sisa dokumen ini berisi **panduan tooling Python bersama** (A-P4-002) yang berlaku untuk **semua kode Python di repo**: `pipeline/`, `api/`, `db/`,
 `deploy/`, dan skrip di `docs/`. Konfigurasinya ada di [`ruff.toml`](../ruff.toml) dan
 [`.pre-commit-config.yaml`](../.pre-commit-config.yaml).
 

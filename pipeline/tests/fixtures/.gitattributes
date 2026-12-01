@@ -1,0 +1,3 @@
+# Fixture bytes stay exactly as FIRMS wrote them (LF), also on Windows checkouts with core.autocrlf.
+*.csv -text
+*.jsonl -text
