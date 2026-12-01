@@ -3,20 +3,20 @@
 ```yaml
 contract: C (Cassandra → Backend), bagian model data & DDL
 contract_version: 1.0.0
-status: DRAF            # Menunggu verifikasi sintaks cqlsh dan persetujuan G3
+status: DRAF            # Sintaks CQL terverifikasi cqlsh di container dev; menunggu persetujuan G3
 owner: R2 (Abi Funn)
 consumers: R3 (Zita — repository API), R1 (Lanang — keselarasan writer ETL)
 ```
 
 > Fase 3 · Draf agen 2026-12-01 · Pemilik: R2 (Abi Funn)
-> Input: [02-access-patterns.md](02-access-patterns.md) (`B-P3-001`), [02-canonical-event-contract.md](../data/02-canonical-event-contract.md) (`A-P3-001`), [00-volume-estimates.md](00-volume-estimates.md) (`B-P1-001`).
+> Input: [02-access-patterns.md](02-access-patterns.md) (`B-P3-001`), [02-canonical-event-contract.md](../data/02-canonical-event-contract.md) (`A-P3-001`), [03-etl-spec.md](../data/03-etl-spec.md) (`A-P3-002`), [00-volume-estimates.md](00-volume-estimates.md) (`B-P1-001`).
 > Skema DDL normatif: [schema-v1.cql](schema-v1.cql).
 
 ---
 
 ## 1. Model Data Logis
 
-Model logis menghubungkan **canonical event** (`A-P3-001`) dengan 8 kebutuhan query aplikasi (`Q-01` … `Q-08`) dan 2 kebutuhan internal ETL (`HD-10` & `CE-04`):
+Model logis menghubungkan **canonical event** (`A-P3-001`), run log & status ETL (`A-P3-002`), dan 8 kebutuhan query aplikasi (`Q-01` … `Q-08`):
 
 ```mermaid
 erDiagram
@@ -25,41 +25,56 @@ erDiagram
   DETECTIONS_BY_PROVINCE_DATE }o--|| DAILY_PROVINCE_AGGREGATES : "agregasi harian"
   DETECTIONS_BY_PROVINCE_DATE }o--|| TIMELINE_AGGREGATES : "agregasi timeline"
   DETECTIONS_BY_PROVINCE_DATE }o--|| DAILY_FRP_HISTOGRAM : "agregasi FRP"
-  DETECTIONS_BY_SOURCE_DATE ||--|| DETECTIONS_BY_PROVINCE_DATE : "indeks NRT->SP (HD-10)"
+  DETECTIONS_BY_SOURCE_DATE ||--|| DETECTIONS_BY_PROVINCE_DATE : "indeks NRT->SP & FRP (HD-10)"
 ```
 
-### Pemetaan Tabel ↔ `Q-xx` (Kriteria Penerimaan)
+### Pemetaan Tabel ↔ `Q-xx` & Kebutuhan Writer (`A-P3-002`)
 
 | Tabel | Query / Kebutuhan | Peran |
 |---|---|---|
-| `metadata_registry` | `Q-01` | Data referensi 38 provinsi + metadata sistem global |
+| `metadata_registry` | `Q-01`, `upsert_source_status`, `/pipeline/status` | 38 provinsi (`PROVINCE`), 4 status sumber (`SOURCE`: `available_from`, `sp_end_date`, `last_poll_at_utc`, `last_success_at_utc`, `consecutive_failures`, `state`, `latest_acq_datetime_utc`), dan 1 ringkasan (`SYSTEM`) dalam partisi `GLOBAL` |
 | `daily_province_aggregates` | `Q-02`, `Q-04` | KPI periode & ranking Top-N provinsi |
 | `daily_outside_counts` | `Q-02` (`FR-02`) | Jumlah `OUTSIDE` per `(source_acq_date_utc, satellite, confidence_raw)` |
 | `timeline_aggregates` | `Q-03` | Seri waktu `DAILY` & `MONTHLY` nasional / per provinsi |
 | `detections_by_province_date` | `Q-05` | Detail deteksi `INSIDE` untuk peta interaktif |
 | `daily_frp_histogram` | `Q-06` | Histogram distribusi FRP (8 bin tetap) |
-| `incomplete_days` | `Q-07` | Daftar tanggal `INCOMPLETE_DAY` (`DQ-12`) |
-| `ingest_runs` | `Q-08` | Riwayat run ingest & metrik DQ |
-| `detections_by_source_date` | Internal ETL | Peta `(satellite, source_acq_date_utc)` → kunci deteksi untuk penggantian NRT→SP |
+| `incomplete_days` | `Q-07`, `upsert_coverage` | Status `COMPLETE` / `INCOMPLETE_DAY` / `OPEN` per `(acq_year, acq_date_utc, satellite)` |
+| `ingest_runs` | `Q-08`, `record_run` | Riwayat run ingest & metrik DQ selaras `A-P3-002 §8` |
+| `detections_by_source_date` | Internal ETL | Peta `(satellite, source_acq_date_utc, detection_id)` → primary key lengkap tabel detail |
 | `ingest_source_files` | Internal ETL (`CE-04`) | Metadata provenance per file (`source_file_sha256`, `fetched_at_utc`) |
 
 ---
 
 ## 2. Model Data Fisik & Keputusan Desain
 
-### 2.1 Keselarasan dengan Canonical Event (`A-P3-001`)
-Seluruh 30 field pada `02-canonical-event-contract.md §3` terakomodasi:
-- **28 field** disimpan langsung pada `detections_by_province_date`.
-- **2 field level file (`source_file_sha256`, `fetched_at_utc`)** dinormalisasi ke tabel `ingest_source_files` dan dirujuk lewat `source_file` (sesuai rekomendasi `CE-04` & `00-volume-estimates.md §3` untuk menghemat ±64 byte/baris).
-- Event `region_status = 'OUTSIDE'` **tidak** masuk ke `detections_by_province_date` (`CE-03`, `SEM-02`), melainkan dihitung di `daily_outside_counts` dan `ingest_runs`.
+### 2.1 Konfirmasi Kontrak `A-P3-001` (Persetujuan R2)
+Dengan ini R2 (Abi Funn) mengonfirmasi dan menyetujui poin kontrak `02-canonical-event-contract.md`:
+- **`CE-01` (Disetujui R2):** `detection_id` menggunakan SHA-256 hex 64 karakter (`text`).
+- **`CE-03` (Disetujui R2):** Event `region_status = 'OUTSIDE'` tidak dikirim ke tabel layanan detail; jumlahnya disimpan per tanggal UTC di `daily_outside_counts` dan per run di `ingest_runs`.
+- **`CE-04` (Disetujui R2):** Pemisahan field *isi* vs field *muat*, dengan `source_file_sha256` dan `fetched_at_utc` dinormalisasi ke tabel `ingest_source_files` (dirujuk lewat `source_file`) untuk menghemat ±64 B/baris.
+- **Tipe CQL `§3` (Dikonfirmasi R2):** Seluruh tipe CQL yang diusulkan di `02-canonical-event-contract.md §3` dikonfirmasi dan sesuai dengan `schema-v1.cql`.
 
 ### 2.2 Strategi Partisi, Bucketing & Ukuran
 - **Partisi detail (`detections_by_province_date`):** `(province_code, local_date)` tanpa sub-bucketing tambahan karena ukuran terukur p99 hanya `970` baris (±0,39 MB) dan maksimum `13.217` baris (±5,3 MB) — di bawah batas ideal `10 MB` (`02-access-patterns.md §3`).
 - **Partisi agregat (`daily_province_aggregates`, `daily_frp_histogram`):** `(local_month)` menjaga jumlah partisi kecil (maks 47 untuk 4 tahun) dengan ukuran maks ≤ 5,7 MB per partisi.
+- **Status kelengkapan (`incomplete_days` / `upsert_coverage`):** Menyimpan status `COMPLETE`, `INCOMPLETE_DAY`, dan `OPEN` per `(acq_year, acq_date_utc, satellite)` (~730 baris/tahun/partisi, < 50 KB). Untuk `Q-07`, repository menyaring `status = 'INCOMPLETE_DAY'` di memori partisi tanpa `ALLOW FILTERING`.
+- **Catatan `daily_outside_counts`:**
+  - Karena event `OUTSIDE` tidak disimpan di Cassandra (`CE-03`), tabel `daily_outside_counts` **tidak dapat di-rebuild dari Cassandra**. Bila perlu rebuild (`B-P3-003`), nilainya dihitung ulang per tanggal UTC langsung dari **raw zone** (`data/firms/raw/`), **bukan** dengan menjumlahkan `ingest_runs.outside_count` (karena poll NRT `DAY_RANGE=2` yang tumpang tindih akan menyebabkan penghitungan ganda).
+  - Kunci waktunya adalah `source_acq_date_utc` (karena titik `OUTSIDE` tidak memiliki provinsi/zona waktu lokal, `SEM-03`), sedangkan `Q-02` menyaring deteksi `INSIDE` berdasarkan `local_date`.
 - **Tanpa counter table (`STATUS §2.5`):** Semua tabel agregat memakai tipe `int` absolut hasil hitung ulang per partisi.
 
-### 2.3 Kebijakan TTL & Compaction
-- **TTL (`default_time_to_live = 0`):** Tidak ada penghapusan otomatis; seluruh riwayat sejak `2023-01-01` disimpan permanen (`HD-09`). Penggantian NRT→SP (`HD-10`) dilakukan eksplisit oleh ETL memakai `DELETE` per kunci partisi yang ditemukan di `detections_by_source_date`.
+### 2.3 Kebijakan TTL, Penggantian NRT→SP, dan Upsert Idempoten
+- **TTL (`default_time_to_live = 0`):** Tidak ada penghapusan otomatis; seluruh riwayat sejak `2023-01-01` disimpan permanen (`HD-09`).
+- **Penggantian NRT→SP (`HD-10` — *Row Delete*, BUKAN *Partition Delete*):**
+  Satu partisi `(province_code, local_date)` pada `detections_by_province_date` memuat data dari **kedua satelit** dan hingga **dua tanggal UTC** (`SEM-03` butir 6). Oleh karena itu, **dilarang** melakukan *partition delete*. Penggantian NRT→SP wajib dilakukan dengan **row delete** menggunakan primary key lengkap `(province_code, local_date, frp, acq_datetime_utc, detection_id)` yang dibaca dari `detections_by_source_date` untuk `(satellite, source_acq_date_utc)` target, lalu menghapus baris tersebut dari `detections_by_source_date` sebelum memuat ulang data SP.
+- **Menjaga idempotensi `upsert_events` saat `frp` berubah (`DQ-08` / `KEP-05`):**
+  Karena `frp` berada pada clustering key `detections_by_province_date` (`B-P3-001`), nilai `frp` yang berubah untuk `detection_id` yang sama (mis. antar-poll `DAY_RANGE=2`) akan menghasilkan baris baru jika langsung di-upsert. Untuk mencegah duplikat:
+  1. Writer (`B-P5-002`) membaca `(province_code, local_date, frp, acq_datetime_utc)` dari `detections_by_source_date` untuk `(satellite, source_acq_date_utc, detection_id)` terlebih dahulu.
+  2. Jika baris sudah ada dan `old_frp != new_frp`, writer menjalankan **row delete** pada `detections_by_province_date` memakai `old_frp` sebelum menulis nilai baru.
+- **Urutan tulis & pemulihan penulisan lintas partisi (non-atomik):**
+  `detections_by_province_date` dan `detections_by_source_date` berada di partisi berbeda sehingga tidak bisa digabung dalam satu `LOGGED/UNLOGGED BATCH` (`06 §B` aturan 3).
+  - *Urutan tulis:* (1) cek & hapus baris lama di `detections_by_province_date` bila `frp` berubah; (2) upsert ke `detections_by_province_date`; (3) upsert ke `detections_by_source_date`.
+  - *Pemulihan kegagalan parsial:* Karena seluruh operasi idempoten dan checkpoint ETL hanya maju di tahap `S8` setelah writer sukses (`03-etl-spec.md §S7–S8`), menjalankan ulang window yang gagal akan melengkapi penulisan yang tertunda. Jika terjadi crash antara langkah (1) dan (3), baris lama pada `detections_by_province_date` akan dibersihkan saat eksekusi ulang atau penggantian NRT→SP berikutnya.
 - **Compaction:** Menggunakan `SizeTieredCompactionStrategy` (default Cassandra 5.0.9), memadai untuk beban tulis batch/micro-batch dengan volume total < 1 GB.
 
 ---
@@ -69,9 +84,11 @@ Seluruh 30 field pada `02-canonical-event-contract.md §3` terakomodasi:
 Seluruh kueri menggunakan prepared statements dan **tanpa `ALLOW FILTERING`**:
 
 ```sql
--- Q-01: Metadata & daftar provinsi
+-- Q-01 & /pipeline/status: Metadata, 38 provinsi, dan status 4 source
 SELECT entry_type, entry_key, province_name, local_tz, boundary_version,
-       min_date, max_date, data_updated_at, latest_acq_n20_utc, latest_acq_n21_utc, payload_json
+       min_date, max_date, available_from, sp_end_date, data_updated_at,
+       last_poll_at_utc, last_success_at_utc, consecutive_failures, state,
+       latest_acq_datetime_utc, latest_acq_n20_utc, latest_acq_n21_utc, payload_json
 FROM metadata_registry
 WHERE registry_scope = 'GLOBAL';
 
@@ -81,7 +98,7 @@ SELECT local_date, province_code, satellite, confidence_raw,
 FROM daily_province_aggregates
 WHERE local_month = ? AND local_date >= ? AND local_date <= ?;
 
--- Q-02 (FR-02): Jumlah OUTSIDE per tahun
+-- Q-02 (FR-02): Jumlah OUTSIDE per tahun (berbasis source_acq_date_utc)
 SELECT source_acq_date_utc, satellite, confidence_raw, outside_count
 FROM daily_outside_counts
 WHERE acq_year = ? AND source_acq_date_utc >= ? AND source_acq_date_utc <= ?;
@@ -106,14 +123,18 @@ SELECT local_date, province_code, satellite, confidence_raw, frp_bin,
 FROM daily_frp_histogram
 WHERE local_month = ? AND local_date >= ? AND local_date <= ?;
 
--- Q-07: Daftar hari tidak lengkap
-SELECT acq_date_utc, satellite, reason_code, source_note
+-- Q-07: Daftar hari tidak lengkap (repository menyaring status = 'INCOMPLETE_DAY')
+SELECT acq_date_utc, satellite, status, reason_code, source_note
 FROM incomplete_days
 WHERE acq_year = ? AND acq_date_utc >= ? AND acq_date_utc <= ?;
 
--- Q-08: Daftar run ingest terbaru
-SELECT run_id, started_at_utc, finished_at_utc, mode, source_id, source_scope,
-       status, accepted_count, rejected_count, rejected_by_reason, duplicate_count, outside_count
+-- Q-08: Daftar run ingest terbaru (selaras A-P3-002 §8)
+SELECT run_id, started_at_utc, finished_at_utc, mode, source_id, processing_level, satellite,
+       window_start, window_days, status, failed_stage, error_code, error_detail,
+       warnings, fetched_from, tx_cost, source_file, source_file_sha256,
+       rows_read, events_loaded, outside_count, rejected_count, rejected_by_reason,
+       duplicate_rows, duplicate_conflicts, latest_acq_datetime_utc,
+       boundary_version, pipeline_version
 FROM ingest_runs
 WHERE run_month = ?
 LIMIT ?;

@@ -1,18 +1,12 @@
 -- NusaFire — Spesifikasi Skema Cassandra v1 (B-P3-002)
 -- Target: Apache Cassandra 5.0.9 (ADR-001)
 -- Aturan: Tanpa counter table, tanpa ALLOW FILTERING, idempoten (IF NOT EXISTS).
--- Catatan: Untuk klaster 3 node (B-P7-003), ganti kelas replikasi ke NetworkTopologyStrategy.
-
-CREATE KEYSPACE IF NOT EXISTS nusafire_dev
-WITH replication = {
-  'class': 'SimpleStrategy',
-  'replication_factor': 1
-};
-
-USE nusafire_dev;
+-- Penggunaan: jalankan terhadap keyspace target (yang sudah dibuat oleh init-dev-keyspace.cql
+-- atau konfigurasi klaster 3 node), misalnya:
+--   cqlsh -k nusafire_dev -f docs/03-specs/database/schema-v1.cql
 
 -- ============================================================================
--- Q-01: Metadata sistem, daftar 38 provinsi BIG & rentang data tersedia
+-- Q-01 & FR-14/NFR-13: Metadata sistem, 38 provinsi BIG, dan status per source
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS metadata_registry (
   registry_scope text,
@@ -23,14 +17,21 @@ CREATE TABLE IF NOT EXISTS metadata_registry (
   boundary_version text,
   min_date date,
   max_date date,
+  available_from date,
+  sp_end_date date,
   data_updated_at timestamp,
+  last_poll_at_utc timestamp,
+  last_success_at_utc timestamp,
+  consecutive_failures int,
+  state text,
+  latest_acq_datetime_utc timestamp,
   latest_acq_n20_utc timestamp,
   latest_acq_n21_utc timestamp,
   payload_json text,
   updated_at_utc timestamp,
   PRIMARY KEY ((registry_scope), entry_type, entry_key)
 ) WITH CLUSTERING ORDER BY (entry_type ASC, entry_key ASC)
-  AND comment = 'Q-01: 38 provinsi BIG + 1 ringkasan sistem dalam 1 partisi GLOBAL';
+  AND comment = 'Q-01 & status source: 38 provinsi (PROVINCE), 4 source (SOURCE), 1 sistem (SYSTEM) dalam 1 partisi GLOBAL';
 
 -- ============================================================================
 -- Q-02 & Q-04: Agregat harian per provinsi (KPI & Ranking Top-N)
@@ -63,7 +64,7 @@ CREATE TABLE IF NOT EXISTS daily_outside_counts (
   updated_at_utc timestamp,
   PRIMARY KEY ((acq_year), source_acq_date_utc, satellite, confidence_raw)
 ) WITH CLUSTERING ORDER BY (source_acq_date_utc ASC, satellite ASC, confidence_raw ASC)
-  AND comment = 'Q-02 (FR-02): jumlah deteksi OUTSIDE per tanggal UTC';
+  AND comment = 'Q-02 (FR-02): jumlah deteksi OUTSIDE per tanggal UTC (di-rebuild dari raw zone)';
 
 -- ============================================================================
 -- Q-03: Timeline harian & bulanan (nasional atau per provinsi)
@@ -137,21 +138,22 @@ CREATE TABLE IF NOT EXISTS daily_frp_histogram (
   AND comment = 'Q-06: histogram FRP 8 bin tetap';
 
 -- ============================================================================
--- Q-07: Daftar hari tidak lengkap (INCOMPLETE_DAY, DQ-12)
+-- Q-07 & upsert_coverage (A-P3-002): Status kelengkapan per (satellite, acq_date_utc)
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS incomplete_days (
   acq_year int,
   acq_date_utc date,
   satellite text,
+  status text,
   reason_code text,
   source_note text,
   recorded_at_utc timestamp,
   PRIMARY KEY ((acq_year), acq_date_utc, satellite)
 ) WITH CLUSTERING ORDER BY (acq_date_utc ASC, satellite ASC)
-  AND comment = 'Q-07: hari tidak lengkap per (acq_year, acq_date_utc, satellite)';
+  AND comment = 'Q-07 & upsert_coverage: status COMPLETE/INCOMPLETE_DAY/OPEN per (acq_year, acq_date_utc, satellite)';
 
 -- ============================================================================
--- Q-08: Status pipeline & daftar run ingest terbaru
+-- Q-08: Status pipeline & daftar run ingest terbaru (selaras A-P3-002 §8)
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS ingest_runs (
   run_month text,
@@ -160,20 +162,35 @@ CREATE TABLE IF NOT EXISTS ingest_runs (
   finished_at_utc timestamp,
   mode text,
   source_id text,
-  source_scope text,
+  processing_level text,
+  satellite text,
+  window_start date,
+  window_days int,
   status text,
-  accepted_count int,
+  failed_stage text,
+  error_code text,
+  error_detail text,
+  warnings list<text>,
+  fetched_from text,
+  tx_cost int,
+  source_file text,
+  source_file_sha256 text,
+  rows_read int,
+  events_loaded int,
+  outside_count int,
   rejected_count int,
   rejected_by_reason map<text, int>,
-  duplicate_count int,
-  outside_count int,
-  error_message text,
+  duplicate_rows int,
+  duplicate_conflicts int,
+  latest_acq_datetime_utc timestamp,
+  boundary_version text,
+  pipeline_version text,
   PRIMARY KEY ((run_month), started_at_utc, run_id)
 ) WITH CLUSTERING ORDER BY (started_at_utc DESC, run_id ASC)
-  AND comment = 'Q-08: log setiap run ingest backfill maupun incremental';
+  AND comment = 'Q-08: log setiap run ingest backfill maupun incremental (selaras A-P3-002 §8)';
 
 -- ============================================================================
--- Internal ETL: Indeks penggantian NRT -> SP per (satellite, source_acq_date_utc)
+-- Internal ETL: Indeks penggantian NRT -> SP & deteksi perubahan FRP per detection_id
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS detections_by_source_date (
   satellite text,
@@ -186,7 +203,7 @@ CREATE TABLE IF NOT EXISTS detections_by_source_date (
   acq_datetime_utc timestamp,
   PRIMARY KEY ((satellite, source_acq_date_utc), detection_id)
 ) WITH CLUSTERING ORDER BY (detection_id ASC)
-  AND comment = 'Internal ETL (HD-10 / SEM-06): memetakan tanggal UTC ke kunci tabel layanan saat penggantian NRT->SP';
+  AND comment = 'Internal ETL (HD-10 / SEM-06): menyimpan primary key lengkap untuk row delete saat NRT->SP atau perubahan FRP';
 
 -- ============================================================================
 -- Internal ETL (CE-04): Metadata file sumber (menghindari duplikasi SHA-256 64 B per baris)

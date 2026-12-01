@@ -1,0 +1,1699 @@
+# Kontrak D: Backend → Frontend (C-P3-002). Satu-satunya sumber bentuk data untuk web/ dan mock D-P4-002.
+# Catatan, keputusan, dan traceability: 01-api-notes.md (folder ini).
+# Contoh di blok "GENERATED EXAMPLES" dihasilkan dari sampel canonical nyata oleh tools/build_examples.py;
+# jangan diedit manual (jalankan ulang skripnya).
+openapi: 3.1.0
+info:
+  title: NusaFire API
+  version: 1.0.0
+  summary: API read-only deteksi hotspot VIIRS (NOAA-20/21) per provinsi Indonesia.
+  description: |
+    API read-only untuk dashboard NusaFire. Angka adalah **jumlah deteksi hotspot** (SEM-00), bukan jumlah
+    kebakaran terkonfirmasi.
+
+    Konvensi (kontrak D, 06-interface-contracts):
+    - `date_from`/`date_to` adalah tanggal **lokal** provinsi (`YYYY-MM-DD`, inklusif). Agregat nasional =
+      jumlah 38 provinsi, masing-masing pada tanggal lokalnya sendiri (KEP-02, Q-4).
+    - Semua timestamp di respons memakai UTC ISO 8601 dengan akhiran `Z`.
+    - Filter list memakai nilai dipisah koma (`satellite=N20,N21`). Nilai atau nama parameter tidak dikenal → 422.
+    - Setiap list punya `limit` dan `truncated` (NFR-09). Respons agregat punya `data_updated_at` (NFR-14).
+    - Semua 4xx/5xx memakai skema `Error` (NFR-26).
+    - Hanya `GET`; metode lain → 405 (NFR-24).
+  contact:
+    name: R3 (Role C)
+  license:
+    name: Data NASA FIRMS dan batas wilayah BIG, lihat /api/v1/meta (atribusi)
+servers:
+  - url: http://127.0.0.1:8000
+    description: Lokal (docker compose)
+tags:
+  - name: ops
+    description: Liveness, readiness, status pipeline
+  - name: data
+    description: Data dashboard (agregat dan titik)
+  - name: meta
+    description: Data referensi
+
+paths:
+  /health:
+    get:
+      tags: [ops]
+      operationId: getHealth
+      summary: Liveness (tanpa akses database)
+      description: NFR-01. Tidak menyentuh Cassandra.
+      responses:
+        "200":
+          description: Proses API hidup
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: ok }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /ready:
+    get:
+      tags: [ops]
+      operationId: getReady
+      summary: Readiness (cek koneksi Cassandra)
+      description: NFR-01. 200 bila Cassandra dapat dijangkau, 503 bila tidak. Q-01 dipakai sebagai probe ringan.
+      x-query: [Q-01]
+      responses:
+        "200":
+          description: Siap melayani
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ready" }
+              example: { status: ready, checks: { cassandra: ok } }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/meta:
+    get:
+      tags: [meta]
+      operationId: getMeta
+      summary: Provinsi, rentang data, satelit, versi batas, default, batas, atribusi
+      description: |
+        FR-G2, FR-G5, FR-09, FR-12, FR-20, FR-24, FR-G7. Q-01 (+ Q-07 untuk `incomplete_dates`).
+        `incomplete_dates` berisi tanggal UTC `INCOMPLETE_DAY` (DQ-12) di seluruh rentang data.
+      x-query: [Q-01, Q-07]
+      x-repository-method: get_meta
+      responses:
+        "200":
+          description: Metadata sistem
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Meta" }
+              examples:
+                fixture: { $ref: "#/components/examples/meta" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/summary:
+    get:
+      tags: [data]
+      operationId: getSummary
+      summary: KPI periode (nasional atau satu provinsi)
+      description: |
+        FR-01, FR-02, FR-G2, FR-G7, FR-08–FR-10, FR-12. Q-02 (+ `daily_outside_counts` dan Q-07).
+        `total_detections` = jumlah deteksi INSIDE (SEM-00). `outside_count` hanya untuk nasional
+        (tanpa `province_code`); dengan `province_code` nilainya `null`. `outside_count` dihitung per
+        **tanggal UTC** (`source_acq_date_utc`) dalam rentang `date_from`…`date_to`, karena deteksi OUTSIDE
+        tidak punya zona provinsi (lihat 01-api-notes §4).
+      x-query: [Q-02, Q-07]
+      x-repository-method: get_summary
+      parameters:
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - $ref: "#/components/parameters/ProvinceCode"
+        - $ref: "#/components/parameters/Satellite"
+        - $ref: "#/components/parameters/Confidence"
+        - $ref: "#/components/parameters/ExcludeNonVeg"
+      responses:
+        "200":
+          description: Ringkasan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Summary" }
+              examples:
+                national: { $ref: "#/components/examples/summary" }
+                province: { $ref: "#/components/examples/summary-province" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/timeline:
+    get:
+      tags: [data]
+      operationId: getTimeline
+      summary: Seri jumlah deteksi harian atau bulanan, nasional atau satu provinsi
+      description: |
+        FR-01, FR-05, FR-07, FR-G4, FR-G7, FR-08–FR-10, FR-12. Q-03 (+ Q-07).
+        Setiap periode dalam rentang selalu muncul (juga yang 0). `status` membedakan `COMPLETE`, `INCOMPLETE`
+        (SEM-08 butir 1–2, jangan digambar sebagai 0) dan `PARTIAL` (hari berjalan, SEM-08 butir 3); untuk
+        `INCOMPLETE` nilai `count` adalah `null`. `processing_level` per periode: `SP`, `NRT`, atau `MIXED`
+        (SEM-06 butir 3); `NRT`/`MIXED` = sementara.
+        Rentang maksimum: harian 1.830 hari, bulanan 60 bulan; lebih dari itu → 422 (NFR-09).
+        Perbandingan dua periode (FR-07) = dua panggilan endpoint ini dengan filter yang sama (SEM-10).
+      x-query: [Q-03, Q-07]
+      x-repository-method: get_timeline
+      parameters:
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - $ref: "#/components/parameters/ProvinceCode"
+        - $ref: "#/components/parameters/Satellite"
+        - $ref: "#/components/parameters/Confidence"
+        - $ref: "#/components/parameters/ExcludeNonVeg"
+        - name: granularity
+          in: query
+          required: false
+          description: "`daily` atau `monthly`. Bila tidak diisi: `daily` untuk rentang ≤ 90 hari, selain itu `monthly` (Q-2)."
+          schema: { type: string, enum: [daily, monthly] }
+      responses:
+        "200":
+          description: Seri waktu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timeline" }
+              examples:
+                national-daily: { $ref: "#/components/examples/timeline" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/provinces/ranking:
+    get:
+      tags: [data]
+      operationId: getProvinceRanking
+      summary: Top-N provinsi menurut jumlah deteksi
+      description: |
+        FR-06, FR-08–FR-10, FR-12. Q-04. Jumlah absolut (KEP-05), tanpa OUTSIDE (SEM-11), urut jumlah menurun,
+        imbang diputus `province_code` menaik (AC-06.3). Hanya provinsi dengan ≥ 1 deteksi yang dicantumkan;
+        `truncated = true` bila `provinces_with_detections > limit`. Path ini tetap (bukan nilai `{code}`).
+      x-query: [Q-04]
+      x-repository-method: get_province_ranking
+      parameters:
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - $ref: "#/components/parameters/Satellite"
+        - $ref: "#/components/parameters/Confidence"
+        - $ref: "#/components/parameters/ExcludeNonVeg"
+        - name: limit
+          in: query
+          required: false
+          description: Jumlah provinsi (default 10, maks 38).
+          schema: { type: integer, minimum: 1, maximum: 38, default: 10 }
+      responses:
+        "200":
+          description: Ranking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ranking" }
+              examples:
+                top3: { $ref: "#/components/examples/ranking" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/provinces/{code}:
+    get:
+      tags: [data]
+      operationId: getProvince
+      summary: Ringkasan satu provinsi, termasuk peringkatnya
+      description: |
+        FR-12 (sorot provinsi di ranking), NFR-02. Q-02 (partisi yang sama dengan ranking; `rank` dihitung dari
+        38 provinsi). Kode tidak dikenal → 404. `rank` = `null` bila provinsi tidak punya deteksi.
+      x-query: [Q-02, Q-07]
+      x-repository-method: get_province_detail
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Kode provinsi BIG (`KDPPUM`), salah satu dari 38 kode di /api/v1/meta.
+          schema: { $ref: "#/components/schemas/ProvinceCode" }
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - $ref: "#/components/parameters/Satellite"
+        - $ref: "#/components/parameters/Confidence"
+        - $ref: "#/components/parameters/ExcludeNonVeg"
+      responses:
+        "200":
+          description: Ringkasan provinsi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProvinceDetail" }
+              examples:
+                papua-selatan: { $ref: "#/components/examples/province" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/detections:
+    get:
+      tags: [data]
+      operationId: getDetections
+      summary: Titik deteksi satu provinsi, rentang ≤ 7 hari (GeoJSON)
+      description: |
+        FR-03, FR-04, FR-24, NFR-04, NFR-06–NFR-08. Q-05 (+ Q-02 untuk `total_count`).
+        `province_code` wajib (HD-21; tidak ada query viewport). Rentang > 7 hari lokal → 422
+        `DATE_RANGE_TOO_LONG`. Bila hasil > `limit`, titik dipilih deterministik: `frp` menurun,
+        `acq_datetime_utc` menurun, `detection_id` menaik (SEM-12, KEP-05), `truncated = true`, dan
+        `total_count` berisi jumlah total (dari Q-02; `veg_detection_count` bila `exclude_non_veg=true`).
+        Koordinat GeoJSON = `[longitude, latitude]` nilai sumber tanpa pembulatan.
+        Waktu lokal titik = `acq_datetime_utc` + offset `province.local_tz` (WIB +7, WITA +8, WIT +9).
+      x-query: [Q-05, Q-02]
+      x-repository-method: get_detections
+      parameters:
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - name: province_code
+          in: query
+          required: true
+          description: Kode provinsi BIG (wajib untuk peta, HD-21).
+          schema: { $ref: "#/components/schemas/ProvinceCode" }
+        - $ref: "#/components/parameters/Satellite"
+        - $ref: "#/components/parameters/Confidence"
+        - $ref: "#/components/parameters/ExcludeNonVeg"
+        - name: limit
+          in: query
+          required: false
+          description: Jumlah titik maksimum (default 2.000, maks 5.000; NFR-06).
+          schema: { type: integer, minimum: 1, maximum: 5000, default: 2000 }
+      responses:
+        "200":
+          description: FeatureCollection
+          content:
+            application/geo+json:
+              schema: { $ref: "#/components/schemas/DetectionCollection" }
+              examples:
+                truncated: { $ref: "#/components/examples/detections" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/frp/distribution:
+    get:
+      tags: [data]
+      operationId: getFrpDistribution
+      summary: Histogram FRP (Should)
+      description: |
+        FR-11 (Should), SEM-12 butir 3. Q-06. Delapan bin tetap (B-P3-001 §4.5), batas bawah inklusif,
+        satuan MW. Selalu mengembalikan 8 bin (yang kosong bernilai 0). Deteksi `FRP_ZERO` masuk bin pertama.
+        FRP tidak disajikan sebagai "intensitas" atau "energi kebakaran".
+      x-query: [Q-06]
+      x-repository-method: get_frp_distribution
+      parameters:
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - $ref: "#/components/parameters/ProvinceCode"
+        - $ref: "#/components/parameters/Satellite"
+        - $ref: "#/components/parameters/Confidence"
+        - $ref: "#/components/parameters/ExcludeNonVeg"
+      responses:
+        "200":
+          description: Histogram
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FrpDistribution" }
+              examples:
+                national: { $ref: "#/components/examples/frp-distribution" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/pipeline/status:
+    get:
+      tags: [ops]
+      operationId: getPipelineStatus
+      summary: Status per sumber, kesegaran data, dan run ingest terbaru
+      description: |
+        FR-13, FR-14, FR-20, NFR-05, NFR-13, NFR-18. Q-08 + status per sumber (03-etl-spec §8).
+        `state` = `degraded` bila `consecutive_failures ≥ 3` (NFR-18). `freshness` dihitung API dari
+        `latest_acq_datetime_utc` terhadap `server_time_utc`: `ok` ≤ 18 jam, `warning` > 18 jam, `stale` > 30 jam
+        (NFR-13). Tanpa run sama sekali: `runs` kosong dan `freshness` = `unknown` (AC-14.2).
+      x-query: [Q-08]
+      x-repository-method: get_pipeline_status
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Jumlah run terbaru (default 20, maks 100).
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: mode
+          in: query
+          required: false
+          schema: { type: string, enum: [backfill, incremental] }
+        - name: status
+          in: query
+          required: false
+          description: Filter status run (mis. hanya yang gagal).
+          schema: { $ref: "#/components/schemas/RunStatus" }
+      responses:
+        "200":
+          description: Status pipeline
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PipelineStatus" }
+              examples:
+                illustrative: { $ref: "#/components/examples/pipeline-status" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+components:
+  parameters:
+    DateFrom:
+      name: date_from
+      in: query
+      required: true
+      description: Tanggal lokal awal (inklusif). Harus ≤ `date_to`.
+      schema: { type: string, format: date }
+      example: "2026-08-01"
+    DateTo:
+      name: date_to
+      in: query
+      required: true
+      description: Tanggal lokal akhir (inklusif).
+      schema: { type: string, format: date }
+      example: "2026-08-07"
+    ProvinceCode:
+      name: province_code
+      in: query
+      required: false
+      description: Batasi ke satu provinsi (FR-12). Tanpa parameter ini = nasional (jumlah 38 provinsi).
+      schema: { $ref: "#/components/schemas/ProvinceCode" }
+    Satellite:
+      name: satellite
+      in: query
+      required: false
+      description: |
+        Satu atau dua satelit, dipisah koma. Default `N20` (KEP-04). `N20,N21` = penjumlahan dua sensor tanpa
+        deduplikasi (SEM-07) dan memunculkan notice `COMBINED_SATELLITES`.
+      style: form
+      explode: false
+      schema:
+        type: array
+        items: { $ref: "#/components/schemas/Satellite" }
+        minItems: 1
+        maxItems: 2
+        uniqueItems: true
+        default: [N20]
+    Confidence:
+      name: confidence
+      in: query
+      required: false
+      description: Kelas confidence sumber, dipisah koma. Default semua (`l,n,h`; KEP-01/HD-12).
+      style: form
+      explode: false
+      schema:
+        type: array
+        items: { $ref: "#/components/schemas/ConfidenceRaw" }
+        minItems: 1
+        maxItems: 3
+        uniqueItems: true
+        default: [l, n, h]
+    ExcludeNonVeg:
+      name: exclude_non_veg
+      in: query
+      required: false
+      description: |
+        `true` = hanya `type = 0` (dugaan vegetasi). Hanya berlaku bila seluruh rentang (tanggal UTC yang
+        dicakup) berasal dari produk SP untuk semua satelit terpilih (SEM-05, KEP-03); bila ada hari NRT → 422
+        `FILTER_NOT_APPLICABLE`.
+      schema: { type: boolean, default: false }
+
+  schemas:
+    ProvinceCode:
+      type: string
+      description: Kode provinsi BIG `KDPPUM` (38 nilai, lihat /api/v1/meta).
+      enum: ["11", "12", "13", "14", "15", "16", "17", "18", "19", "21", "31", "32", "33", "34", "35", "36",
+             "51", "52", "53", "61", "62", "63", "64", "65", "71", "72", "73", "74", "75", "76", "81", "82",
+             "91", "92", "93", "94", "95", "96"]
+    Satellite:
+      type: string
+      enum: [N20, N21]
+    ConfidenceRaw:
+      type: string
+      enum: [l, n, h]
+      description: Kode sumber; label UI low/nominal/high (AC-08.1).
+    ConfidenceClass:
+      type: string
+      enum: [low, nominal, high]
+    LocalTz:
+      type: string
+      enum: [WIB, WITA, WIT]
+    ProcessingLevel:
+      type: string
+      enum: [SP, NRT]
+    PeriodProcessingLevel:
+      type: string
+      enum: [SP, NRT, MIXED]
+      description: SEM-06 butir 3. `NRT` dan `MIXED` ditandai "sementara" di UI.
+    UtcTimestamp:
+      type: string
+      format: date-time
+      pattern: "Z$"
+      description: UTC ISO 8601 dengan akhiran Z.
+    DataUpdatedAt:
+      $ref: "#/components/schemas/UtcTimestamp"
+      description: Waktu data terakhir dimuat (NFR-14).
+    ByConfidence:
+      type: object
+      additionalProperties: false
+      required: [l, n, h]
+      properties:
+        l: { type: integer, minimum: 0 }
+        n: { type: integer, minimum: 0 }
+        h: { type: integer, minimum: 0 }
+      description: Rincian jumlah per kelas confidence; kelas di luar filter bernilai 0.
+    Notice:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [COMBINED_SATELLITES, SATELLITE_NOT_AVAILABLE, PROVISIONAL_NRT, INCOMPLETE_DAYS, PARTIAL_DAYS]
+        message: { type: string, description: Teks Bahasa Indonesia siap tampil. }
+      description: Pemberitahuan non-galat yang wajib ditampilkan UI (AC-09.3, SEM-06, SEM-07, SEM-08).
+    Notices:
+      type: array
+      items: { $ref: "#/components/schemas/Notice" }
+    AppliedFilters:
+      type: object
+      additionalProperties: false
+      required: [date_from, date_to, province_code, satellite, confidence, exclude_non_veg]
+      description: Filter efektif setelah default diterapkan (untuk sinkronisasi URL, FR-G6).
+      properties:
+        date_from: { type: string, format: date }
+        date_to: { type: string, format: date }
+        province_code:
+          oneOf:
+            - $ref: "#/components/schemas/ProvinceCode"
+            - type: "null"
+        satellite:
+          type: array
+          items: { $ref: "#/components/schemas/Satellite" }
+        confidence:
+          type: array
+          items: { $ref: "#/components/schemas/ConfidenceRaw" }
+        exclude_non_veg: { type: boolean }
+    DateList:
+      type: array
+      items: { type: string, format: date }
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, const: ok }
+    Ready:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, const: ready }
+        checks:
+          type: object
+          required: [cassandra]
+          properties:
+            cassandra: { type: string, const: ok }
+
+    Province:
+      type: object
+      additionalProperties: false
+      required: [code, name, local_tz]
+      properties:
+        code: { $ref: "#/components/schemas/ProvinceCode" }
+        name: { type: string, description: Nama BIG `WADMPR` apa adanya. }
+        local_tz: { $ref: "#/components/schemas/LocalTz" }
+    FrpBin:
+      type: object
+      additionalProperties: false
+      required: [bin, lower_mw, upper_mw]
+      properties:
+        bin:
+          type: string
+          enum: [01_0-5, 02_5-10, 03_10-20, 04_20-50, 05_50-100, 06_100-200, 07_200-500, 08_500+]
+        lower_mw: { type: number, minimum: 0, description: Batas bawah inklusif. }
+        upper_mw:
+          description: Batas atas eksklusif; `null` untuk bin terakhir.
+          oneOf:
+            - type: number
+            - type: "null"
+    FrpBinCount:
+      type: object
+      additionalProperties: false
+      required: [bin, lower_mw, upper_mw, count]
+      properties:
+        bin: { $ref: "#/components/schemas/FrpBin/properties/bin" }
+        lower_mw: { type: number, minimum: 0 }
+        upper_mw: { oneOf: [{ type: number }, { type: "null" }] }
+        count: { type: integer, minimum: 0 }
+    Meta:
+      type: object
+      additionalProperties: false
+      required: [provinces, data_range, satellites, boundary_version, defaults, limits, frp_bins,
+                 incomplete_dates, data_updated_at]
+      properties:
+        provinces:
+          type: array
+          minItems: 38
+          maxItems: 38
+          items: { $ref: "#/components/schemas/Province" }
+        data_range:
+          type: object
+          additionalProperties: false
+          required: [min_date, max_date]
+          properties:
+            min_date: { type: string, format: date }
+            max_date: { type: string, format: date }
+        satellites:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [satellite, name, available_from, sp_end_date, latest_acq_datetime_utc]
+            properties:
+              satellite: { $ref: "#/components/schemas/Satellite" }
+              name: { type: string }
+              available_from: { type: string, format: date }
+              sp_end_date:
+                description: Tanggal UTC terakhir yang memakai produk SP; sesudahnya NRT (SEM-06).
+                type: string
+                format: date
+              latest_acq_datetime_utc:
+                oneOf:
+                  - $ref: "#/components/schemas/UtcTimestamp"
+                  - type: "null"
+        boundary_version: { type: string, description: Versi snapshot batas BIG (CE-06). }
+        defaults:
+          type: object
+          additionalProperties: false
+          required: [satellite, confidence, period_days]
+          properties:
+            satellite: { type: array, items: { $ref: "#/components/schemas/Satellite" } }
+            confidence: { type: array, items: { $ref: "#/components/schemas/ConfidenceRaw" } }
+            period_days: { type: integer, description: Periode default halaman ringkasan (Q-1). }
+        limits:
+          type: object
+          additionalProperties: false
+          required: [detections_default, detections_max, detections_max_days, timeline_daily_max_days,
+                     timeline_monthly_max_months, ranking_max, pipeline_runs_max]
+          properties:
+            detections_default: { type: integer }
+            detections_max: { type: integer }
+            detections_max_days: { type: integer }
+            timeline_daily_max_days: { type: integer }
+            timeline_monthly_max_months: { type: integer }
+            ranking_max: { type: integer }
+            pipeline_runs_max: { type: integer }
+        frp_bins:
+          type: array
+          items: { $ref: "#/components/schemas/FrpBin" }
+        incomplete_dates:
+          allOf: [{ $ref: "#/components/schemas/DateList" }]
+          description: Tanggal UTC berstatus INCOMPLETE_DAY (DQ-12).
+        data_updated_at: { $ref: "#/components/schemas/DataUpdatedAt" }
+
+    Summary:
+      type: object
+      additionalProperties: false
+      required: [filters, total_detections, active_provinces, by_confidence, outside_count, incomplete_dates,
+                 partial_dates, notices, data_updated_at]
+      properties:
+        filters: { $ref: "#/components/schemas/AppliedFilters" }
+        total_detections: { type: integer, minimum: 0, description: Jumlah deteksi INSIDE (SEM-00). }
+        active_provinces: { type: integer, minimum: 0, maximum: 38, description: Provinsi dengan ≥ 1 deteksi. }
+        by_confidence: { $ref: "#/components/schemas/ByConfidence" }
+        outside_count:
+          description: Deteksi OUTSIDE (FR-02), per tanggal UTC; `null` bila `province_code` diisi.
+          oneOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        incomplete_dates:
+          allOf: [{ $ref: "#/components/schemas/DateList" }]
+          description: Tanggal lokal dalam rentang yang tidak lengkap (SEM-08 butir 2). Ditampilkan terpisah, bukan 0.
+        partial_dates:
+          allOf: [{ $ref: "#/components/schemas/DateList" }]
+          description: Tanggal lokal "sebagian" / hari berjalan (SEM-08 butir 3).
+        notices: { $ref: "#/components/schemas/Notices" }
+        data_updated_at: { $ref: "#/components/schemas/DataUpdatedAt" }
+
+    TimelinePoint:
+      type: object
+      additionalProperties: false
+      required: [period_start, count, status, processing_level]
+      properties:
+        period_start:
+          type: string
+          format: date
+          description: Tanggal lokal (harian) atau hari pertama bulan (bulanan).
+        count:
+          description: Jumlah deteksi; `null` bila `status = INCOMPLETE`.
+          oneOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        status: { type: string, enum: [COMPLETE, INCOMPLETE, PARTIAL] }
+        processing_level: { $ref: "#/components/schemas/PeriodProcessingLevel" }
+    Timeline:
+      type: object
+      additionalProperties: false
+      required: [filters, granularity, scope, points, limit, truncated, notices, data_updated_at]
+      properties:
+        filters: { $ref: "#/components/schemas/AppliedFilters" }
+        granularity: { type: string, enum: [daily, monthly] }
+        scope:
+          description: "`NATIONAL` atau kode provinsi."
+          oneOf:
+            - type: string
+              const: NATIONAL
+            - $ref: "#/components/schemas/ProvinceCode"
+        points:
+          type: array
+          maxItems: 1830
+          items: { $ref: "#/components/schemas/TimelinePoint" }
+        limit: { type: integer, description: Jumlah titik maksimum yang dilayani (rentang lebih panjang → 422). }
+        truncated: { type: boolean, const: false, description: Selalu false; rentang terlalu panjang ditolak 422. }
+        notices: { $ref: "#/components/schemas/Notices" }
+        data_updated_at: { $ref: "#/components/schemas/DataUpdatedAt" }
+
+    RankingItem:
+      type: object
+      additionalProperties: false
+      required: [rank, province_code, province_name, count]
+      properties:
+        rank: { type: integer, minimum: 1, maximum: 38 }
+        province_code: { $ref: "#/components/schemas/ProvinceCode" }
+        province_name: { type: string }
+        count: { type: integer, minimum: 1 }
+    Ranking:
+      type: object
+      additionalProperties: false
+      required: [filters, items, limit, truncated, provinces_with_detections, notices, data_updated_at]
+      properties:
+        filters: { $ref: "#/components/schemas/AppliedFilters" }
+        items:
+          type: array
+          maxItems: 38
+          items: { $ref: "#/components/schemas/RankingItem" }
+        limit: { type: integer, minimum: 1, maximum: 38 }
+        truncated: { type: boolean }
+        provinces_with_detections: { type: integer, minimum: 0, maximum: 38 }
+        notices: { $ref: "#/components/schemas/Notices" }
+        data_updated_at: { $ref: "#/components/schemas/DataUpdatedAt" }
+
+    ProvinceDetail:
+      type: object
+      additionalProperties: false
+      required: [province, filters, total_detections, by_confidence, rank, incomplete_dates, partial_dates,
+                 notices, data_updated_at]
+      properties:
+        province: { $ref: "#/components/schemas/Province" }
+        filters: { $ref: "#/components/schemas/AppliedFilters" }
+        total_detections: { type: integer, minimum: 0 }
+        by_confidence: { $ref: "#/components/schemas/ByConfidence" }
+        rank:
+          description: Peringkat di antara 38 provinsi untuk filter yang sama; `null` bila 0 deteksi.
+          oneOf:
+            - type: integer
+              minimum: 1
+              maximum: 38
+            - type: "null"
+        incomplete_dates: { $ref: "#/components/schemas/DateList" }
+        partial_dates: { $ref: "#/components/schemas/DateList" }
+        notices: { $ref: "#/components/schemas/Notices" }
+        data_updated_at: { $ref: "#/components/schemas/DataUpdatedAt" }
+
+    DetectionProperties:
+      type: object
+      additionalProperties: false
+      description: |
+        Atribut popup titik (FR-04). Nama field = kontrak canonical (A-P3-001). Agar 5.000 titik ≤ 2 MB (NFR-07),
+        field yang sama untuk semua titik ada di tingkat koleksi (`province`, `boundary_version`) dan field yang
+        dapat diturunkan tidak diulang: `detection_id` = `Feature.id`; `source_id` = `VIIRS_NOAA<20|21>_<SP|NRT>`
+        dari `satellite` + `processing_level`; label confidence dari `confidence_raw` (l/n/h → low/nominal/high).
+      required: [acq_datetime_utc, local_date, satellite, processing_level, version_raw, confidence_raw, frp,
+                 daynight, type, dq_flags]
+      properties:
+        acq_datetime_utc: { $ref: "#/components/schemas/UtcTimestamp" }
+        local_date: { type: string, format: date }
+        satellite: { $ref: "#/components/schemas/Satellite" }
+        processing_level: { $ref: "#/components/schemas/ProcessingLevel" }
+        version_raw: { type: string, enum: ["2", "2.0NRT"], description: Versi produk sumber. }
+        confidence_raw: { $ref: "#/components/schemas/ConfidenceRaw" }
+        frp: { type: number, minimum: 0, description: Fire Radiative Power (MW). }
+        daynight: { type: string, enum: [D, N] }
+        type:
+          description: 0 dugaan vegetasi, 1 gunung api, 2 sumber statis darat, 3 offshore; `null` di NRT (UI tulis "tidak tersedia").
+          oneOf:
+            - type: integer
+              enum: [0, 1, 2, 3]
+            - type: "null"
+        dq_flags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum: [TI4_SATURATED, FRP_ZERO, NON_VEGETATION_TYPE, MULTI_POLYGON]
+    DetectionFeature:
+      type: object
+      additionalProperties: false
+      required: [type, id, geometry, properties]
+      properties:
+        type: { type: string, const: Feature }
+        id: { type: string, pattern: "^[0-9a-f]{64}$" }
+        geometry:
+          type: object
+          additionalProperties: false
+          required: [type, coordinates]
+          properties:
+            type: { type: string, const: Point }
+            coordinates:
+              type: array
+              description: "[longitude, latitude] (RFC 7946)"
+              prefixItems:
+                - { type: number, minimum: -180, maximum: 180 }
+                - { type: number, minimum: -90, maximum: 90 }
+              minItems: 2
+              maxItems: 2
+        properties: { $ref: "#/components/schemas/DetectionProperties" }
+    DetectionCollection:
+      type: object
+      additionalProperties: false
+      description: GeoJSON FeatureCollection (RFC 7946) dengan anggota tambahan untuk batas hasil.
+      required: [type, features, province, boundary_version, filters, limit, truncated, returned_count,
+                 total_count, ordering, notices, data_updated_at]
+      properties:
+        type: { type: string, const: FeatureCollection }
+        province: { $ref: "#/components/schemas/Province" }
+        boundary_version: { type: string, description: Versi batas untuk semua titik (FR-04, FR-24). }
+        features:
+          type: array
+          maxItems: 5000
+          items: { $ref: "#/components/schemas/DetectionFeature" }
+        filters: { $ref: "#/components/schemas/AppliedFilters" }
+        limit: { type: integer, minimum: 1, maximum: 5000 }
+        truncated: { type: boolean }
+        returned_count: { type: integer, minimum: 0 }
+        total_count: { type: integer, minimum: 0, description: Jumlah total untuk notice pemotongan (FR-03). }
+        ordering:
+          type: array
+          items: { type: string }
+          const: [frp desc, acq_datetime_utc desc, detection_id asc]
+        notices: { $ref: "#/components/schemas/Notices" }
+        data_updated_at: { $ref: "#/components/schemas/DataUpdatedAt" }
+
+    FrpDistribution:
+      type: object
+      additionalProperties: false
+      required: [filters, unit, bins, total_detections, notices, data_updated_at]
+      properties:
+        filters: { $ref: "#/components/schemas/AppliedFilters" }
+        unit: { type: string, const: MW }
+        bins:
+          type: array
+          minItems: 8
+          maxItems: 8
+          items: { $ref: "#/components/schemas/FrpBinCount" }
+        total_detections: { type: integer, minimum: 0 }
+        notices: { $ref: "#/components/schemas/Notices" }
+        data_updated_at: { $ref: "#/components/schemas/DataUpdatedAt" }
+
+    RunStatus:
+      type: string
+      enum: [SUCCESS, NO_CHANGE, SKIPPED, FAILED]
+    SourceStatus:
+      type: object
+      additionalProperties: false
+      required: [source_id, satellite, processing_level, state, freshness, last_poll_at_utc, last_success_at_utc,
+                 consecutive_failures, latest_acq_datetime_utc, data_age_hours]
+      properties:
+        source_id: { type: string, enum: [VIIRS_NOAA20_SP, VIIRS_NOAA21_SP, VIIRS_NOAA20_NRT, VIIRS_NOAA21_NRT] }
+        satellite: { $ref: "#/components/schemas/Satellite" }
+        processing_level: { $ref: "#/components/schemas/ProcessingLevel" }
+        state: { type: string, enum: [ok, degraded], description: "`degraded` bila consecutive_failures ≥ 3 (NFR-18)." }
+        freshness: { type: string, enum: [ok, warning, stale, unknown], description: NFR-13. }
+        last_poll_at_utc: { oneOf: [{ $ref: "#/components/schemas/UtcTimestamp" }, { type: "null" }] }
+        last_success_at_utc: { oneOf: [{ $ref: "#/components/schemas/UtcTimestamp" }, { type: "null" }] }
+        consecutive_failures: { type: integer, minimum: 0 }
+        latest_acq_datetime_utc: { oneOf: [{ $ref: "#/components/schemas/UtcTimestamp" }, { type: "null" }] }
+        data_age_hours: { oneOf: [{ type: number, minimum: 0 }, { type: "null" }] }
+    Run:
+      type: object
+      additionalProperties: false
+      description: Subset run log (03-etl-spec §8) untuk FR-14. `error_detail` sudah diredaksi (tanpa MAP_KEY).
+      required: [run_id, mode, source_id, status, started_at_utc, finished_at_utc, window_start, window_days,
+                 rows_read, events_loaded, outside_count, rejected_count, duplicate_rows, rejected_by_reason,
+                 error_code, error_detail, warnings]
+      properties:
+        run_id: { type: string, maxLength: 128 }
+        mode: { type: string, enum: [backfill, incremental] }
+        source_id: { type: string, enum: [VIIRS_NOAA20_SP, VIIRS_NOAA21_SP, VIIRS_NOAA20_NRT, VIIRS_NOAA21_NRT] }
+        status: { $ref: "#/components/schemas/RunStatus" }
+        started_at_utc: { $ref: "#/components/schemas/UtcTimestamp" }
+        finished_at_utc: { oneOf: [{ $ref: "#/components/schemas/UtcTimestamp" }, { type: "null" }] }
+        window_start: { type: string, format: date }
+        window_days: { type: integer, minimum: 1 }
+        rows_read: { type: integer, minimum: 0 }
+        events_loaded: { type: integer, minimum: 0 }
+        outside_count: { type: integer, minimum: 0 }
+        rejected_count: { type: integer, minimum: 0 }
+        duplicate_rows: { type: integer, minimum: 0 }
+        rejected_by_reason:
+          type: object
+          additionalProperties: { type: integer, minimum: 0 }
+          description: Per reason code DQ-xx (FR-13).
+        error_code: { oneOf: [{ type: string }, { type: "null" }] }
+        error_detail: { oneOf: [{ type: string, maxLength: 500 }, { type: "null" }] }
+        warnings: { type: array, items: { type: string } }
+    PipelineStatus:
+      type: object
+      additionalProperties: false
+      required: [server_time_utc, thresholds, sources, runs, limit, truncated]
+      properties:
+        server_time_utc: { $ref: "#/components/schemas/UtcTimestamp" }
+        thresholds:
+          type: object
+          additionalProperties: false
+          required: [warning_hours, stale_hours]
+          properties:
+            warning_hours: { type: number, const: 18 }
+            stale_hours: { type: number, const: 30 }
+        sources:
+          type: array
+          maxItems: 4
+          items: { $ref: "#/components/schemas/SourceStatus" }
+        runs:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/Run" }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        truncated: { type: boolean, description: true bila ada run lebih lama di luar `limit`. }
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, details, request_id]
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, DATE_RANGE_TOO_LONG, FILTER_NOT_APPLICABLE, NOT_FOUND, METHOD_NOT_ALLOWED,
+                     RATE_LIMITED, INTERNAL_ERROR, SERVICE_UNAVAILABLE]
+            message: { type: string, description: Bahasa Indonesia, tanpa detail internal (NFR-26). }
+            details: { type: object, description: Info tambahan aman (mis. nama parameter); boleh kosong. }
+            request_id: { type: string, description: ID untuk mencocokkan dengan log server. }
+
+  responses:
+    ValidationError:
+      description: Parameter tidak valid (nilai tidak dikenal, tanggal salah, rentang terlalu panjang, filter tidak berlaku)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            unknown-value: { $ref: "#/components/examples/error-validation" }
+            range-too-long: { $ref: "#/components/examples/error-range" }
+            filter-not-applicable: { $ref: "#/components/examples/error-filter" }
+    NotFound:
+      description: Sumber daya tidak ada (mis. kode provinsi tidak dikenal)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: NOT_FOUND, message: Kode provinsi tidak dikenal., details: { code: "99" }, request_id: 3f6c2a0e9b1d4c7a }
+    MethodNotAllowed:
+      description: Metode selain GET (API read-only, NFR-24)
+      headers:
+        Allow:
+          schema: { type: string }
+          example: GET
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: METHOD_NOT_ALLOWED, message: Hanya metode GET yang didukung., details: {}, request_id: 8a1e57c2d04b4f19 }
+    RateLimited:
+      description: Terlalu banyak permintaan (NFR-25, Should; cloud)
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: RATE_LIMITED, message: Terlalu banyak permintaan. Coba lagi sebentar lagi., details: {}, request_id: 0d9b3e6f7a214c55 }
+    InternalError:
+      description: Galat internal tanpa detail (NFR-26)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: INTERNAL_ERROR, message: Terjadi galat di server., details: {}, request_id: 5b2f0c8d1e7a4a63 }
+    ServiceUnavailable:
+      description: Database tidak dapat dijangkau
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: SERVICE_UNAVAILABLE, message: Database belum siap., details: {}, request_id: c41a9e2b7d3f4e80 }
+
+  examples:
+    error-validation:
+      summary: Nilai filter tidak dikenal
+      value:
+        error: { code: VALIDATION_ERROR, message: "Nilai satellite tidak dikenal: N19.", details: { parameter: satellite, allowed: [N20, N21] }, request_id: 1c7e4b9a2f0d4e3b }
+    error-range:
+      summary: Rentang /detections > 7 hari
+      value:
+        error: { code: DATE_RANGE_TOO_LONG, message: Rentang peta maksimum 7 hari., details: { max_days: 7, requested_days: 10 }, request_id: 9e2d1f6a4b8c4d07 }
+    error-filter:
+      summary: exclude_non_veg pada rentang yang memuat NRT
+      value:
+        error: { code: FILTER_NOT_APPLICABLE, message: Filter tipe tidak tersedia untuk data NRT (tipe sumber tidak ada)., details: { parameter: exclude_non_veg, sp_end_date: { N20: "2026-07-31" } }, request_id: 6a0f3c2e8d5b4f91 }
+    pipeline-status:
+      summary: Ilustrasi (belum ada run log nyata; lihat 01-api-notes §6)
+      description: |
+        Bentuk saja. `run_id` mengikuti format ETL-05; `latest_acq_datetime_utc` NOAA-20 NRT = acq terbaru di
+        sampel canonical. Angka hitungan run bukan hasil run nyata.
+      value:
+        server_time_utc: "2026-09-19T12:00:00Z"
+        thresholds: { warning_hours: 18, stale_hours: 30 }
+        sources:
+          - { source_id: VIIRS_NOAA20_NRT, satellite: N20, processing_level: NRT, state: ok, freshness: ok, last_poll_at_utc: "2026-09-19T11:45:00Z", last_success_at_utc: "2026-09-19T11:45:00Z", consecutive_failures: 0, latest_acq_datetime_utc: "2026-09-19T05:46:00Z", data_age_hours: 6.23 }
+        runs:
+          - { run_id: 20260919T114500Z-i-VIIRS_NOAA20_NRT-20260918-2d, mode: incremental, source_id: VIIRS_NOAA20_NRT, status: SUCCESS, started_at_utc: "2026-09-19T11:45:00Z", finished_at_utc: "2026-09-19T11:46:10Z", window_start: "2026-09-18", window_days: 2, rows_read: 0, events_loaded: 0, outside_count: 0, rejected_count: 0, duplicate_rows: 0, rejected_by_reason: {}, error_code: null, error_detail: null, warnings: [] }
+        limit: 20
+        truncated: false
+    # BEGIN GENERATED EXAMPLES (tools/build_examples.py) - jangan diedit manual
+    meta:
+      summary: "Fixture 26 sampel canonical: 38 provinsi, rentang dan satelit"
+      value:
+        {
+          "provinces": [
+            {
+              "code": "11",
+              "name": "Aceh",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "12",
+              "name": "Sumatera Utara",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "13",
+              "name": "Sumatera Barat",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "14",
+              "name": "Riau",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "15",
+              "name": "Jambi",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "16",
+              "name": "Sumatera Selatan",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "17",
+              "name": "Bengkulu",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "18",
+              "name": "Lampung",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "19",
+              "name": "Kepulauan Bangka Belitung",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "21",
+              "name": "Kepulauan Riau",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "31",
+              "name": "Daerah Khusus Ibukota Jakarta",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "32",
+              "name": "Jawa Barat",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "33",
+              "name": "Jawa Tengah",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "34",
+              "name": "Daerah Istimewa Yogyakarta",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "35",
+              "name": "Jawa Timur",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "36",
+              "name": "Banten",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "51",
+              "name": "Bali",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "52",
+              "name": "Nusa Tenggara Barat",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "53",
+              "name": "Nusa Tenggara Timur",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "61",
+              "name": "Kalimantan Barat",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "62",
+              "name": "Kalimantan Tengah",
+              "local_tz": "WIB"
+            },
+            {
+              "code": "63",
+              "name": "Kalimantan Selatan",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "64",
+              "name": "Kalimantan Timur",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "65",
+              "name": "Kalimantan Utara",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "71",
+              "name": "Sulawesi Utara",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "72",
+              "name": "Sulawesi Tengah",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "73",
+              "name": "Sulawesi Selatan",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "74",
+              "name": "Sulawesi Tenggara",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "75",
+              "name": "Gorontalo",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "76",
+              "name": "Sulawesi Barat",
+              "local_tz": "WITA"
+            },
+            {
+              "code": "81",
+              "name": "Maluku",
+              "local_tz": "WIT"
+            },
+            {
+              "code": "82",
+              "name": "Maluku Utara",
+              "local_tz": "WIT"
+            },
+            {
+              "code": "91",
+              "name": "Papua",
+              "local_tz": "WIT"
+            },
+            {
+              "code": "92",
+              "name": "Papua Barat",
+              "local_tz": "WIT"
+            },
+            {
+              "code": "93",
+              "name": "Papua Selatan",
+              "local_tz": "WIT"
+            },
+            {
+              "code": "94",
+              "name": "Papua Tengah",
+              "local_tz": "WIT"
+            },
+            {
+              "code": "95",
+              "name": "Papua Pegunungan",
+              "local_tz": "WIT"
+            },
+            {
+              "code": "96",
+              "name": "Papua Barat Daya",
+              "local_tz": "WIT"
+            }
+          ],
+          "data_range": {
+            "min_date": "2023-01-01",
+            "max_date": "2026-09-19"
+          },
+          "satellites": [
+            {
+              "satellite": "N20",
+              "name": "NOAA-20",
+              "available_from": "2023-01-01",
+              "sp_end_date": "2026-07-31",
+              "latest_acq_datetime_utc": "2026-09-19T05:46:00Z"
+            },
+            {
+              "satellite": "N21",
+              "name": "NOAA-21",
+              "available_from": "2023-03-01",
+              "sp_end_date": "2026-07-31",
+              "latest_acq_datetime_utc": "2025-08-01T15:14:00Z"
+            }
+          ],
+          "boundary_version": "BIG-2026-06-g0.001-0382eeeeb559",
+          "defaults": {
+            "satellite": [
+              "N20"
+            ],
+            "confidence": [
+              "l",
+              "n",
+              "h"
+            ],
+            "period_days": 30
+          },
+          "limits": {
+            "detections_default": 2000,
+            "detections_max": 5000,
+            "detections_max_days": 7,
+            "timeline_daily_max_days": 1830,
+            "timeline_monthly_max_months": 60,
+            "ranking_max": 38,
+            "pipeline_runs_max": 100
+          },
+          "frp_bins": [
+            {
+              "bin": "01_0-5",
+              "lower_mw": 0,
+              "upper_mw": 5
+            },
+            {
+              "bin": "02_5-10",
+              "lower_mw": 5,
+              "upper_mw": 10
+            },
+            {
+              "bin": "03_10-20",
+              "lower_mw": 10,
+              "upper_mw": 20
+            },
+            {
+              "bin": "04_20-50",
+              "lower_mw": 20,
+              "upper_mw": 50
+            },
+            {
+              "bin": "05_50-100",
+              "lower_mw": 50,
+              "upper_mw": 100
+            },
+            {
+              "bin": "06_100-200",
+              "lower_mw": 100,
+              "upper_mw": 200
+            },
+            {
+              "bin": "07_200-500",
+              "lower_mw": 200,
+              "upper_mw": 500
+            },
+            {
+              "bin": "08_500+",
+              "lower_mw": 500,
+              "upper_mw": null
+            }
+          ],
+          "incomplete_dates": [],
+          "data_updated_at": "2026-11-19T10:03:13Z"
+        }
+    summary:
+      summary: "Nasional, N20, semua confidence, 2026-08-01..07"
+      value:
+        {
+          "filters": {
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-07",
+            "province_code": null,
+            "satellite": [
+              "N20"
+            ],
+            "confidence": [
+              "l",
+              "n",
+              "h"
+            ],
+            "exclude_non_veg": false
+          },
+          "total_detections": 10,
+          "active_provinces": 6,
+          "by_confidence": {
+            "l": 3,
+            "n": 7,
+            "h": 0
+          },
+          "outside_count": 2,
+          "incomplete_dates": [],
+          "partial_dates": [],
+          "notices": [
+            {
+              "code": "PROVISIONAL_NRT",
+              "message": "Sebagian tanggal masih memakai data NRT dan dapat berubah setelah diganti SP."
+            }
+          ],
+          "data_updated_at": "2026-11-19T10:03:13Z"
+        }
+    summary-province:
+      summary: "Papua Selatan (93), filter sama"
+      value:
+        {
+          "filters": {
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-07",
+            "province_code": "93",
+            "satellite": [
+              "N20"
+            ],
+            "confidence": [
+              "l",
+              "n",
+              "h"
+            ],
+            "exclude_non_veg": false
+          },
+          "total_detections": 5,
+          "active_provinces": 1,
+          "by_confidence": {
+            "l": 3,
+            "n": 2,
+            "h": 0
+          },
+          "outside_count": null,
+          "incomplete_dates": [],
+          "partial_dates": [],
+          "notices": [
+            {
+              "code": "PROVISIONAL_NRT",
+              "message": "Sebagian tanggal masih memakai data NRT dan dapat berubah setelah diganti SP."
+            }
+          ],
+          "data_updated_at": "2026-11-19T10:03:13Z"
+        }
+    timeline:
+      summary: "Harian nasional; 2026-08-01 = MIXED (UTC 07-31 masih SP)"
+      value:
+        {
+          "filters": {
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-07",
+            "province_code": null,
+            "satellite": [
+              "N20"
+            ],
+            "confidence": [
+              "l",
+              "n",
+              "h"
+            ],
+            "exclude_non_veg": false
+          },
+          "granularity": "daily",
+          "scope": "NATIONAL",
+          "points": [
+            {
+              "period_start": "2026-08-01",
+              "count": 4,
+              "status": "COMPLETE",
+              "processing_level": "MIXED"
+            },
+            {
+              "period_start": "2026-08-02",
+              "count": 4,
+              "status": "COMPLETE",
+              "processing_level": "NRT"
+            },
+            {
+              "period_start": "2026-08-03",
+              "count": 0,
+              "status": "COMPLETE",
+              "processing_level": "NRT"
+            },
+            {
+              "period_start": "2026-08-04",
+              "count": 0,
+              "status": "COMPLETE",
+              "processing_level": "NRT"
+            },
+            {
+              "period_start": "2026-08-05",
+              "count": 1,
+              "status": "COMPLETE",
+              "processing_level": "NRT"
+            },
+            {
+              "period_start": "2026-08-06",
+              "count": 0,
+              "status": "COMPLETE",
+              "processing_level": "NRT"
+            },
+            {
+              "period_start": "2026-08-07",
+              "count": 1,
+              "status": "COMPLETE",
+              "processing_level": "NRT"
+            }
+          ],
+          "limit": 1830,
+          "truncated": false,
+          "notices": [
+            {
+              "code": "PROVISIONAL_NRT",
+              "message": "Sebagian tanggal masih memakai data NRT dan dapat berubah setelah diganti SP."
+            }
+          ],
+          "data_updated_at": "2026-11-19T10:03:13Z"
+        }
+    ranking:
+      summary: "Top-3, imbang diputus kode provinsi"
+      value:
+        {
+          "filters": {
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-07",
+            "province_code": null,
+            "satellite": [
+              "N20"
+            ],
+            "confidence": [
+              "l",
+              "n",
+              "h"
+            ],
+            "exclude_non_veg": false
+          },
+          "items": [
+            {
+              "rank": 1,
+              "province_code": "93",
+              "province_name": "Papua Selatan",
+              "count": 5
+            },
+            {
+              "rank": 2,
+              "province_code": "35",
+              "province_name": "Jawa Timur",
+              "count": 1
+            },
+            {
+              "rank": 3,
+              "province_code": "53",
+              "province_name": "Nusa Tenggara Timur",
+              "count": 1
+            }
+          ],
+          "limit": 3,
+          "truncated": true,
+          "provinces_with_detections": 6,
+          "notices": [
+            {
+              "code": "PROVISIONAL_NRT",
+              "message": "Sebagian tanggal masih memakai data NRT dan dapat berubah setelah diganti SP."
+            }
+          ],
+          "data_updated_at": "2026-11-19T10:03:13Z"
+        }
+    province:
+      summary: "Papua Selatan (93) dengan peringkat"
+      value:
+        {
+          "province": {
+            "code": "93",
+            "name": "Papua Selatan",
+            "local_tz": "WIT"
+          },
+          "filters": {
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-07",
+            "province_code": "93",
+            "satellite": [
+              "N20"
+            ],
+            "confidence": [
+              "l",
+              "n",
+              "h"
+            ],
+            "exclude_non_veg": false
+          },
+          "total_detections": 5,
+          "by_confidence": {
+            "l": 3,
+            "n": 2,
+            "h": 0
+          },
+          "rank": 1,
+          "incomplete_dates": [],
+          "partial_dates": [],
+          "notices": [
+            {
+              "code": "PROVISIONAL_NRT",
+              "message": "Sebagian tanggal masih memakai data NRT dan dapat berubah setelah diganti SP."
+            }
+          ],
+          "data_updated_at": "2026-11-19T10:03:13Z"
+        }
+    detections:
+      summary: "Papua Selatan, 2026-08-01..02, limit 3 -> truncated"
+      value:
+        {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "id": "2d5cd72104b8626a74c0156a4404de39c667653920ba37bd9f13f0efafc250f9",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  137.93005,
+                  -7.94967
+                ]
+              },
+              "properties": {
+                "acq_datetime_utc": "2026-08-01T04:21:00Z",
+                "local_date": "2026-08-01",
+                "satellite": "N20",
+                "processing_level": "NRT",
+                "version_raw": "2.0NRT",
+                "confidence_raw": "l",
+                "frp": 8.66,
+                "daynight": "D",
+                "type": null,
+                "dq_flags": []
+              }
+            },
+            {
+              "type": "Feature",
+              "id": "9f2cf32c3ff3dc008af74ff9ee7fee2c6174a48eb6bc734b786e03ca5cacf958",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  137.86299,
+                  -8.31588
+                ]
+              },
+              "properties": {
+                "acq_datetime_utc": "2026-08-01T04:19:00Z",
+                "local_date": "2026-08-01",
+                "satellite": "N20",
+                "processing_level": "NRT",
+                "version_raw": "2.0NRT",
+                "confidence_raw": "l",
+                "frp": 4.51,
+                "daynight": "D",
+                "type": null,
+                "dq_flags": []
+              }
+            },
+            {
+              "type": "Feature",
+              "id": "8426ac1be1f815c8cfeda02adeaa8143b1f324f7d83663af0ed8968e90e097f4",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  140.72818,
+                  -8.59435
+                ]
+              },
+              "properties": {
+                "acq_datetime_utc": "2026-08-01T04:19:00Z",
+                "local_date": "2026-08-01",
+                "satellite": "N20",
+                "processing_level": "NRT",
+                "version_raw": "2.0NRT",
+                "confidence_raw": "l",
+                "frp": 1.96,
+                "daynight": "D",
+                "type": null,
+                "dq_flags": []
+              }
+            }
+          ],
+          "province": {
+            "code": "93",
+            "name": "Papua Selatan",
+            "local_tz": "WIT"
+          },
+          "boundary_version": "BIG-2026-06-g0.001-0382eeeeb559",
+          "filters": {
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-02",
+            "province_code": "93",
+            "satellite": [
+              "N20"
+            ],
+            "confidence": [
+              "l",
+              "n",
+              "h"
+            ],
+            "exclude_non_veg": false
+          },
+          "limit": 3,
+          "truncated": true,
+          "returned_count": 3,
+          "total_count": 5,
+          "ordering": [
+            "frp desc",
+            "acq_datetime_utc desc",
+            "detection_id asc"
+          ],
+          "notices": [
+            {
+              "code": "PROVISIONAL_NRT",
+              "message": "Sebagian tanggal masih memakai data NRT dan dapat berubah setelah diganti SP."
+            }
+          ],
+          "data_updated_at": "2026-11-19T10:03:13Z"
+        }
+    frp-distribution:
+      summary: "8 bin tetap (B-P3-001 §4.5)"
+      value:
+        {
+          "filters": {
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-07",
+            "province_code": null,
+            "satellite": [
+              "N20"
+            ],
+            "confidence": [
+              "l",
+              "n",
+              "h"
+            ],
+            "exclude_non_veg": false
+          },
+          "unit": "MW",
+          "bins": [
+            {
+              "bin": "01_0-5",
+              "lower_mw": 0,
+              "upper_mw": 5,
+              "count": 9
+            },
+            {
+              "bin": "02_5-10",
+              "lower_mw": 5,
+              "upper_mw": 10,
+              "count": 1
+            },
+            {
+              "bin": "03_10-20",
+              "lower_mw": 10,
+              "upper_mw": 20,
+              "count": 0
+            },
+            {
+              "bin": "04_20-50",
+              "lower_mw": 20,
+              "upper_mw": 50,
+              "count": 0
+            },
+            {
+              "bin": "05_50-100",
+              "lower_mw": 50,
+              "upper_mw": 100,
+              "count": 0
+            },
+            {
+              "bin": "06_100-200",
+              "lower_mw": 100,
+              "upper_mw": 200,
+              "count": 0
+            },
+            {
+              "bin": "07_200-500",
+              "lower_mw": 200,
+              "upper_mw": 500,
+              "count": 0
+            },
+            {
+              "bin": "08_500+",
+              "lower_mw": 500,
+              "upper_mw": null,
+              "count": 0
+            }
+          ],
+          "total_detections": 10,
+          "notices": [
+            {
+              "code": "PROVISIONAL_NRT",
+              "message": "Sebagian tanggal masih memakai data NRT dan dapat berubah setelah diganti SP."
+            }
+          ],
+          "data_updated_at": "2026-11-19T10:03:13Z"
+        }
+    # END GENERATED EXAMPLES
