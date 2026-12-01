@@ -2,7 +2,7 @@
 
 > Berlaku untuk **SEMUA** agen AI di repo ini (Claude Code, OpenAI Codex, dan agen apa pun), di **setiap sesi**, tanpa kecuali.
 > Kata **WAJIB** dan **DILARANG** bersifat mutlak. Jika sebuah aturan tidak bisa dipatuhi: **STOP dan tanya manusia**. Jangan mencari jalan pintas.
-> Coding standards per bahasa ditambahkan di tugas D-P4-003 (Fase 4). Protokol di bawah sudah berlaku sekarang.
+> Standar teknis per bahasa ada di §7, perintah verifikasi dan Definition of Done di §8, protokol Claude Code dan Codex di §9.
 
 ## 1. Protokol sesi (WAJIB, berurutan, tidak boleh dilompati)
 
@@ -109,3 +109,48 @@ Alur:
 - Butuh keputusan kebijakan, perubahan kontrak, file di luar area, dependensi baru, atau operasi destruktif.
 - Dokumen saling bertentangan. Dokumen sumber yang dirujuk mengalahkan `STATUS.md`, dan keduanya mengalahkan ingatan agen. Laporkan konfliknya.
 - Ada perubahan asing di working tree, atau branch berganti tanpa sepengetahuanmu.
+- Butuh dependensi atau alat baru, mematikan atau melewati hook/CI (`--no-verify`), atau melonggarkan aturan lint.
+- Tidak bisa menjalankan perintah verifikasi di §8. Jangan menulis "lulus" tanpa output yang benar-benar dijalankan.
+
+## 7. Standar teknis per bahasa
+
+Aturan umum: kode dan test deterministik; tidak ada jaringan, API FIRMS, atau secret di test; satu perubahan = satu tujuan; **DILARANG** menambah dependensi tanpa alasan tertulis di PR. Versi stack mengikuti [ADR-001](docs/03-specs/architecture/00-toolchain-and-cloud-options.md) (`RECOMMENDATION` sampai disetujui G3) dan nilai yang sudah dikunci di `.github/workflows/ci.yml`.
+
+| Area | Standar |
+|---|---|
+| **Python** (`pipeline/`, `api/`, `db/`, `deploy/scripts/`) | Python 3.13. Format dan lint hanya lewat `ruff` (`ruff.toml`: lebar 100, aturan `E W F I B UP`) yang dijalankan hook pre-commit; **DILARANG** menambah atau mematikan aturan di luar PR pemilik `ruff.toml` (Role A). Dependensi dikelola `uv`; `pyproject.toml` dan `uv.lock` di-commit (NFR-30). Test dengan `pytest` di `<komponen>/tests/`; skrip tanpa `pyproject.toml` memakai `unittest` (seperti CI). Sintaks modern: `str \| None`, `list[int]`. `mypy` belum diwajibkan. Gaya dan cara memperbaiki kegagalan hook: [`pipeline/README.md`](pipeline/README.md) §4–5. |
+| **CQL / Cassandra** (`db/`) | Migrasi bernomor dan idempoten (`IF NOT EXISTS`). Tanpa `ALLOW FILTERING` (CI memeriksanya), tanpa full scan di jalur aplikasi, tanpa counter untuk agregat. Prepared statements; batch hanya untuk satu partisi. Tanpa `DROP`/`TRUNCATE`/hapus data otomatis. Tabel hanya untuk query Q-xx yang disetujui. |
+| **TypeScript / React** (`web/`) | Node 24 LTS, `npm ci`. ESLint + Prettier (`singleQuote`, `semi`, `trailingComma: all`, lebar 100; jangan diatur manual, jalankan `npm run format`). `tsc -b` bagian dari build. Test dengan Vitest + Testing Library; E2E Playwright menyusul (D-P7-001). Data hanya dari field `openapi.yaml`; **DILARANG** menambah atau menebak field (butuh data baru → CR ke Role C). Mock di `web/src/mocks/` hanya berisi contoh dari `openapi.yaml`, dengan flag env untuk mematikannya. Teks UI Indonesia, selalu "deteksi hotspot", tidak pernah "kebakaran". Kunci API tidak pernah ada di kode frontend. |
+| **Docker Compose / env** (`deploy/`, `docker-compose*.yml`, `.env.example`) | Setiap service punya healthcheck. Konfigurasi lewat environment; `.env.example` hanya berisi placeholder. Validasi dengan `deploy/scripts/check_env.py` yang tidak mencetak nilai variabel. |
+| **Dokumen** (`docs/`) | Bahasa Indonesia; identifier, path API, dan istilah teknis bahasa Inggris. Fakta diberi label `VERIFIED` / `ASSUMPTION` / `UNKNOWN` / `RECOMMENDATION`. Angka hanya dari sumber yang disebut. File hasil generator tidak diedit manual (§3 aturan 2). |
+| **Commit** | Bahasa Inggris, bentuk perintah, satu tujuan: `docs:`, `feat:`, `fix:`, `test:`, `chore:`, `refactor:`, `ci:` (§5, §5a). |
+
+## 8. Verifikasi sebelum melapor, dan Definition of Done
+
+Jalankan perintah yang sesuai dengan file yang kamu ubah, dan tempel **output persisnya** di deskripsi PR (bagian "Kriteria penerimaan & bukti").
+
+| Yang berubah | Perintah (dari root repo kecuali disebut) |
+|---|---|
+| Semua tugas | `python -I docs/10-execution-plan/tools/task.py scope <ID>` (exit 0); `python -I docs/10-execution-plan/tools/build_plan.py` bila tracker berubah (`ISSUES: 0`) |
+| Berkas apa pun | `pre-commit run --all-files` (ruff, ruff-format, gitleaks, larangan `.env`/`data/`/MAP_KEY); bila belum terpasang, katakan di laporan |
+| `pipeline/`, `api/`, `db/`, `deploy/` (Python) | di folder komponen: `uv sync --locked` lalu `uv run --locked pytest` |
+| `web/` | di `web/`: `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build` |
+| `docker-compose*.yml`, `.env.example`, `deploy/` | `python -I deploy/scripts/check_env.py --env-file .env.example`. Job CI `compose` menjalankan `docker compose config`. **DILARANG** menimpa `.env` lokal. |
+
+Daftar ini sama dengan yang dijalankan [`ci.yml`](.github/workflows/ci.yml). Check `ci-ok` adalah satu-satunya yang menjadi syarat merge.
+
+**Definition of Done** (sumber: [10-phase-gates §3](docs/10-execution-plan/10-phase-gates.md#3-definition-of-ready--definition-of-done); checklist yang sama ada di `.github/pull_request_template.md`). Tugas Done hanya saat seorang manusia mengisi `disetujui:`. **DILARANG** menyatakan "Done" karena file sudah dibuat atau baris sudah dicentang.
+
+## 9. Protokol Claude Code dan Codex
+
+| | Claude Code (implementer) | Codex (reviewer independen) |
+|---|---|---|
+| Peran | Mengerjakan tugas di worktree-nya, mengikuti §1 dan prompt peran di [`11-role-prompts/`](docs/10-execution-plan/11-role-prompts/) | Me-review satu PR dengan [`codex-independent-reviewer.md`](docs/10-execution-plan/11-role-prompts/codex-independent-reviewer.md). Bukan implementer tugas yang sama |
+| Akses | Menulis hanya di area tugas (`task.py scope`) | Hanya-baca: tidak mengubah file, tidak commit, tidak push (HD-17, `RECOMMENDATION`: CLI lokal di worktree terpisah) |
+| Keluaran | Perubahan + laporan akhir (format di prompt peran) | Verdict + temuan `[BLOCKER\|MAJOR\|MINOR\|NIT] file:baris`, ditempel di bagian "Review agen (Codex)" PR |
+| Keputusan | Tidak memutuskan merge atau `disetujui:` | Hanya masukan; merge dan `disetujui:` tetap oleh manusia |
+
+- Satu tugas = satu implementer (manusia + satu agen). Claude Code dan Codex **DILARANG** menulis di working directory yang sama secara bersamaan; setiap agen memakai worktree sendiri di `.claude/worktrees/` (§3 aturan 7).
+- Agen memperbaiki temuan reviewer hanya bila manusia memintanya, di branch tugas yang sama. Temuan yang butuh file di luar area atau perubahan kontrak menjadi CR (§6), bukan perbaikan diam-diam.
+- Agen **DILARANG** menyetujui pekerjaannya sendiri, mengisi `disetujui:` atas nama siapa pun, atau melewati hook/CI.
+- Perubahan `AGENTS.md` dan `CLAUDE.md` hanya lewat PR Role D yang disetujui seorang manusia, dan tidak boleh bertentangan dengan keputusan Fase 0 atau prompt peran. Bila bertentangan, STOP dan laporkan (§6).
