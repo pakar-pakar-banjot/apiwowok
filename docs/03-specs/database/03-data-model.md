@@ -32,7 +32,7 @@ erDiagram
 
 | Tabel | Query / Kebutuhan | Peran |
 |---|---|---|
-| `metadata_registry` | `Q-01`, `upsert_source_status`, `/pipeline/status` | 38 provinsi (`PROVINCE`), 4 status sumber (`SOURCE`: `available_from`, `sp_end_date`, `last_poll_at_utc`, `last_success_at_utc`, `consecutive_failures`, `state`, `latest_acq_datetime_utc`), dan 1 ringkasan (`SYSTEM`) dalam partisi `GLOBAL` |
+| `metadata_registry` | `Q-01`, `upsert_source_status`, `/pipeline/status` | 38 provinsi (`entry_type='PROVINCE'`, `entry_key=province_code`), 4 status sumber (`entry_type='SOURCE'`, `entry_key=source_id`: menyimpan `available_from`, `sp_end_date`, `last_poll_at_utc`, `last_success_at_utc`, `consecutive_failures`, `state`, `latest_acq_datetime_utc`), dan 1 ringkasan (`entry_type='SYSTEM'`, `entry_key='GLOBAL'`) dalam partisi `GLOBAL`. *(Catatan untuk R3: `available_from` & `sp_end_date` berada di baris `SOURCE`, bukan `SYSTEM`.)* |
 | `daily_province_aggregates` | `Q-02`, `Q-04` | KPI periode & ranking Top-N provinsi |
 | `daily_outside_counts` | `Q-02` (`FR-02`) | Jumlah `OUTSIDE` per `(source_acq_date_utc, satellite, confidence_raw)` |
 | `timeline_aggregates` | `Q-03` | Seri waktu `DAILY` & `MONTHLY` nasional / per provinsi |
@@ -68,13 +68,13 @@ Dengan ini R2 (Abi Funn) mengonfirmasi dan menyetujui poin kontrak `02-canonical
 - **Penggantian NRT→SP (`HD-10` — *Row Delete*, BUKAN *Partition Delete*):**
   Satu partisi `(province_code, local_date)` pada `detections_by_province_date` memuat data dari **kedua satelit** dan hingga **dua tanggal UTC** (`SEM-03` butir 6). Oleh karena itu, **dilarang** melakukan *partition delete*. Penggantian NRT→SP wajib dilakukan dengan **row delete** menggunakan primary key lengkap `(province_code, local_date, frp, acq_datetime_utc, detection_id)` yang dibaca dari `detections_by_source_date` untuk `(satellite, source_acq_date_utc)` target, lalu menghapus baris tersebut dari `detections_by_source_date` sebelum memuat ulang data SP.
 - **Menjaga idempotensi `upsert_events` saat `frp` berubah (`DQ-08` / `KEP-05`):**
-  Karena `frp` berada pada clustering key `detections_by_province_date` (`B-P3-001`), nilai `frp` yang berubah untuk `detection_id` yang sama (mis. antar-poll `DAY_RANGE=2`) akan menghasilkan baris baru jika langsung di-upsert. Untuk mencegah duplikat:
-  1. Writer (`B-P5-002`) membaca `(province_code, local_date, frp, acq_datetime_utc)` dari `detections_by_source_date` untuk `(satellite, source_acq_date_utc, detection_id)` terlebih dahulu.
-  2. Jika baris sudah ada dan `old_frp != new_frp`, writer menjalankan **row delete** pada `detections_by_province_date` memakai `old_frp` sebelum menulis nilai baru.
+  Karena `frp` berada pada clustering key `detections_by_province_date` (`B-P3-001`), nilai `frp` yang berubah untuk `detection_id` yang sama (mis. antar-poll `DAY_RANGE=2`) akan menghasilkan baris baru jika langsung di-upsert. Untuk mencegah duplikat dan menghindari 2,2 juta query satuan saat backfill:
+  1. Writer (`B-P5-002`) membaca **satu partisi penuh** `(satellite, source_acq_date_utc)` dari `detections_by_source_date` sekaligus ke memori (≤ 12.000 baris/hari), bukan query per event.
+  2. Jika `detection_id` sudah ada dan `old_frp != new_frp`, writer menjalankan **row delete** pada `detections_by_province_date` memakai `old_frp` sebelum menulis nilai baru.
 - **Urutan tulis & pemulihan penulisan lintas partisi (non-atomik):**
   `detections_by_province_date` dan `detections_by_source_date` berada di partisi berbeda sehingga tidak bisa digabung dalam satu `LOGGED/UNLOGGED BATCH` (`06 §B` aturan 3).
   - *Urutan tulis:* (1) cek & hapus baris lama di `detections_by_province_date` bila `frp` berubah; (2) upsert ke `detections_by_province_date`; (3) upsert ke `detections_by_source_date`.
-  - *Pemulihan kegagalan parsial:* Karena seluruh operasi idempoten dan checkpoint ETL hanya maju di tahap `S8` setelah writer sukses (`03-etl-spec.md §S7–S8`), menjalankan ulang window yang gagal akan melengkapi penulisan yang tertunda. Jika terjadi crash antara langkah (1) dan (3), baris lama pada `detections_by_province_date` akan dibersihkan saat eksekusi ulang atau penggantian NRT→SP berikutnya.
+  - *Pemulihan kegagalan parsial & risiko orphan row:* Checkpoint ETL hanya maju di tahap `S8` setelah writer sukses (`03-etl-spec.md §S7–S8`), sehingga re-run melengkapi penulisan tertunda. Namun, bila crash terjadi setelah menulis `frp2` dan sebelum memperbarui indeks lalu poll berikutnya membawa `frp3`, baris `frp2` dapat tertinggal sebagai *orphan* karena indeks masih menunjuk `frp1`. Untuk menanganinya: (a) penggantian NRT→SP dapat memindai partisi `(province_code, local_date)` terdampak (maks 38 provinsi × 2 hari, masing-masing ≤ 13 ribu baris, filter `satellite`/`source_acq_date_utc` di aplikasi tanpa `ALLOW FILTERING`); dan (b) cek konsistensi jumlah baris `detections_by_source_date` vs `detections_by_province_date` ditambahkan pada `B-P5-002` / `B-P3-003`.
 - **Compaction:** Menggunakan `SizeTieredCompactionStrategy` (default Cassandra 5.0.9), memadai untuk beban tulis batch/micro-batch dengan volume total < 1 GB.
 
 ---
