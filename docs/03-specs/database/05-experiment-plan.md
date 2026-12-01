@@ -27,10 +27,10 @@ Proyek NusaFire mensyaratkan minimal **satu eksperimen partisi/bucketing** (`FR-
 
 Semua eksperimen dijalankan dengan Docker Compose. Skrip eksperimen **wajib** merekam konfigurasi aktual secara otomatis ke `experiments/results/<exp_id>/<timestamp>/env.json` sebelum memulai beban uji:
 
-| Parameter Lingkungan | Nilai Target (`ASSUMPTION` sampai `ADR-001`) | Sumber |
+| Parameter Lingkungan | Nilai Target (`ADR-001` disetujui) | Sumber |
 |---|---|---|
-| Image Cassandra | `cassandra:5.0.9` (tag eksplisit, tanpa `:latest`) | `db/docker/docker-compose.cassandra.yml` (`B-P4-001`) |
-| Driver Python | `cassandra-driver` (versi dikunci di Fase 4, `C-P4-001`) | `C-P4-001` |
+| Image Cassandra | `cassandra:5.0.9` (tag eksplisit, tanpa `:latest`) | `ADR-001`, `db/docker/docker-compose.cassandra.yml` (`B-P4-001`) |
+| Driver & Runtime Python | `cassandra-driver 3.30.1`, `Python 3.13` | `ADR-001` |
 | Heap per node | `MAX_HEAP_SIZE=1G` (GC default G1GC, tanpa `HEAP_NEWSIZE`) | `B-P4-001` (`07-spec §2`) |
 | Batas container per node | `mem_limit: 2g`, `cpus: 2.0`, `cassandra.available_processors=2` | `07-spec §3` |
 | Spesifikasi host minimum (Eksperimen A) | RAM ≥ 8 GB, single-node | `07-spec §2` |
@@ -54,11 +54,22 @@ Dari pengukuran Fase 1 (`00-volume-estimates.md §2`, `VERIFIED`), distribusi de
 3. **H3 (Rentang sepi / p50):** Pada bulan dengan volume rendah (`≤ 200` baris/bulan), `(province_code, local_month)` sedikit lebih cepat daripada membaca `7` partisi harian terpisah karena cukup `1` round-trip partisi.
 
 ### 3.2 Variabel Eksperimen
-- **Variabel independen (skema tabel uji):**
+- **Variabel independen (skema & kueri CQL persis per varian):**
   1. **V1 (`daily`):** `PRIMARY KEY ((province_code, local_date), frp, acq_datetime_utc, detection_id)` (desain `B-P3-001`)
+     - CQL (diulang per `local_date` dalam rentang):
+       `SELECT detection_id, frp, acq_datetime_utc, satellite, confidence_raw FROM exp_v1_daily WHERE province_code = ? AND local_date = ?;`
   2. **V2 (`monthly_unbucketed`):** `PRIMARY KEY ((province_code, local_month), local_date, frp, acq_datetime_utc, detection_id)`
-  3. **V3 (`monthly_bucketed`):** `PRIMARY KEY ((province_code, local_month, bucket), local_date, frp, acq_datetime_utc, detection_id)` dengan `bucket ∈ {0..7}`
-- **Variabel terkendali:** Dataset input identik (data nyata Fase 1: sampel representatif mencakup bulan puncak `Kalimantan Tengah 2026-10` dan bulan tipikal/p50), `RF=1`, `consistency=LOCAL_ONE`, prepared statements, node tunggal yang sama, `limit=2000` (sesuai `NFR-06`).
+     - CQL:
+       `SELECT detection_id, frp, acq_datetime_utc, satellite, confidence_raw FROM exp_v2_monthly WHERE province_code = ? AND local_month = ? AND local_date >= ? AND local_date <= ?;`
+  3. **V3 (`monthly_bucketed`):** `PRIMARY KEY ((province_code, local_month, bucket), local_date, frp, acq_datetime_utc, detection_id)` dengan `bucket ∈ {0..7}` (`hash(detection_id) % 8`)
+     - CQL (fan-out 8 bucket):
+       `SELECT detection_id, frp, acq_datetime_utc, satellite, confidence_raw FROM exp_v3_bucketed WHERE province_code = ? AND local_month = ? AND bucket = ? AND local_date >= ? AND local_date <= ?;`
+- **Variabel terkendali:**
+  - **Dataset uji spesifik (dari `data/firms/raw/`):**
+    - *Kasus puncak:* **Kalimantan Tengah** (`province_code = '62'`), bulan **`2026-10`** (141.914 baris; mencakup hari puncak `2026-10-22` dengan 13.217 baris) dari `VIIRS_NOAA20_NRT` dan `VIIRS_NOAA21_NRT` (`2026-10-01`…`2026-10-31`).
+    - *Kasus tipikal (p50):* **Jambi** (`province_code = '15'`), bulan **`2024-02`** (±150 baris/bulan, mendekati p50 = 155) dari `VIIRS_NOAA20_SP` dan `VIIRS_NOAA21_SP` (`2024-02-01`…`2024-02-29`).
+  - **Kesetaraan hasil:** Semua kueri CQL dijalankan **tanpa `LIMIT`** agar V1, V2, dan V3 mengembalikan himpunan baris yang identik; pengurutan `frp DESC` dan pemotongan `limit=2000` (`NFR-06`) dilakukan di klien Python setelah data diterima.
+  - `RF=1`, `consistency=LOCAL_ONE`, prepared statements, node tunggal yang sama.
 - **Variabel dependen (metrik yang diukur):**
   - Latensi baca (ms): `min`, `p50`, `p95`, `p99`, `max` untuk kueri rentang 1 hari dan 7 hari (kasus puncak vs kasus tipikal).
   - Throughput baca (req/s) dan waktu muat (*ingest write time* total dalam detik).
