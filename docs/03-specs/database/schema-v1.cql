@@ -187,7 +187,7 @@ CREATE TABLE IF NOT EXISTS ingest_runs (
   pipeline_version text,
   PRIMARY KEY ((run_month), started_at_utc, run_id)
 ) WITH CLUSTERING ORDER BY (started_at_utc DESC, run_id ASC)
-  AND comment = 'Q-08: log setiap run ingest backfill maupun incremental (selaras A-P3-002 §8)';
+  AND comment = 'Q-08: log run ingest (A-P3-002 S8); run_month (YYYY-MM UTC) & started_at_utc diambil dari record run agar upsert S8 idempoten';
 
 -- ============================================================================
 -- Internal ETL: Indeks penggantian NRT -> SP & deteksi perubahan FRP per detection_id

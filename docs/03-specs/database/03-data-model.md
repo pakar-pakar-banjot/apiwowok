@@ -32,14 +32,14 @@ erDiagram
 
 | Tabel | Query / Kebutuhan | Peran |
 |---|---|---|
-| `metadata_registry` | `Q-01`, `upsert_source_status`, `/pipeline/status` | 38 provinsi (`entry_type='PROVINCE'`, `entry_key=province_code`), 4 status sumber (`entry_type='SOURCE'`, `entry_key=source_id`: menyimpan `available_from`, `sp_end_date`, `last_poll_at_utc`, `last_success_at_utc`, `consecutive_failures`, `state`, `latest_acq_datetime_utc`), dan 1 ringkasan (`entry_type='SYSTEM'`, `entry_key='GLOBAL'`) dalam partisi `GLOBAL`. *(Catatan untuk R3: `available_from` & `sp_end_date` berada di baris `SOURCE`, bukan `SYSTEM`.)* |
+| `metadata_registry` | `Q-01`, `upsert_source_status`, `/pipeline/status` | 38 provinsi (`entry_type='PROVINCE'`, `entry_key=province_code`), 4 status sumber (`entry_type='SOURCE'`, `entry_key=source_id`: `available_from`, `sp_end_date`, `last_poll_at_utc`, `last_success_at_utc`, `consecutive_failures`, `state`, `latest_acq_datetime_utc`), dan 1 ringkasan (`entry_type='SYSTEM'`, `entry_key='GLOBAL'`) dalam partisi `GLOBAL`. *(Lihat catatan §2.2 untuk sumber & penurunan `available_from`/`sp_end_date`.)* |
 | `daily_province_aggregates` | `Q-02`, `Q-04` | KPI periode & ranking Top-N provinsi |
 | `daily_outside_counts` | `Q-02` (`FR-02`) | Jumlah `OUTSIDE` per `(source_acq_date_utc, satellite, confidence_raw)` |
 | `timeline_aggregates` | `Q-03` | Seri waktu `DAILY` & `MONTHLY` nasional / per provinsi |
 | `detections_by_province_date` | `Q-05` | Detail deteksi `INSIDE` untuk peta interaktif |
 | `daily_frp_histogram` | `Q-06` | Histogram distribusi FRP (8 bin tetap) |
 | `incomplete_days` | `Q-07`, `upsert_coverage` | Status `COMPLETE` / `INCOMPLETE_DAY` / `OPEN` per `(acq_year, acq_date_utc, satellite)` |
-| `ingest_runs` | `Q-08`, `record_run` | Riwayat run ingest & metrik DQ selaras `A-P3-002 §8` |
+| `ingest_runs` | `Q-08`, `record_run` | Riwayat run ingest & metrik DQ selaras `A-P3-002 §8`. `run_month` (`YYYY-MM` UTC) & `started_at_utc` diambil dari record run (bukan waktu tulis) agar retry `S8` tetap upsert ke baris yang sama |
 | `detections_by_source_date` | Internal ETL | Peta `(satellite, source_acq_date_utc, detection_id)` → primary key lengkap tabel detail |
 | `ingest_source_files` | Internal ETL (`CE-04`) | Metadata provenance per file (`source_file_sha256`, `fetched_at_utc`) |
 
@@ -61,16 +61,21 @@ Dengan ini R2 (Abi Funn) mengonfirmasi dan menyetujui poin kontrak `02-canonical
 - **Catatan `daily_outside_counts`:**
   - Karena event `OUTSIDE` tidak disimpan di Cassandra (`CE-03`), tabel `daily_outside_counts` **tidak dapat di-rebuild dari Cassandra**. Bila perlu rebuild (`B-P3-003`), nilainya dihitung ulang per tanggal UTC langsung dari **raw zone** (`data/firms/raw/`), **bukan** dengan menjumlahkan `ingest_runs.outside_count` (karena poll NRT `DAY_RANGE=2` yang tumpang tindih akan menyebabkan penghitungan ganda).
   - Kunci waktunya adalah `source_acq_date_utc` (karena titik `OUTSIDE` tidak memiliki provinsi/zona waktu lokal, `SEM-03`), sedangkan `Q-02` menyaring deteksi `INSIDE` berdasarkan `local_date`.
+- **Sumber & penurunan `available_from` dan `sp_end_date` (`metadata_registry`, `entry_type='SOURCE'`):**
+  - *Siapa yang menulis:* `available_from` dan `sp_end_date` **tidak** dikirim oleh `upsert_source_status` (`A-P3-002 §8`). Keduanya ditulis oleh skrip seed/konfigurasi awal (`B-P5-001` / `B-P5-002`) berdasarkan `data_availability` / `STATUS §4`, dan `sp_end_date` diperbarui saat backfill atau penggantian SP memperluas rentang SP.
+  - *Cara menurunkan `Meta.satellites[]` per satelit (untuk R3):* Dari 4 baris `SOURCE` (`VIIRS_NOAA20_SP`, `VIIRS_NOAA20_NRT`, `VIIRS_NOAA21_SP`, `VIIRS_NOAA21_NRT`), nilai per satelit (`N20` / `N21`) diturunkan dengan: `available_from` = `min(available_from)` lintas baris `_SP` dan `_NRT` milik satelit tersebut (`2023-01-01` untuk `N20`, `2023-03-01` untuk `N21`), dan `sp_end_date` = `sp_end_date` pada baris `_SP` milik satelit tersebut.
 - **Tanpa counter table (`STATUS §2.5`):** Semua tabel agregat memakai tipe `int` absolut hasil hitung ulang per partisi.
 
 ### 2.3 Kebijakan TTL, Penggantian NRT→SP, dan Upsert Idempoten
 - **TTL (`default_time_to_live = 0`):** Tidak ada penghapusan otomatis; seluruh riwayat sejak `2023-01-01` disimpan permanen (`HD-09`).
 - **Penggantian NRT→SP (`HD-10` — *Row Delete*, BUKAN *Partition Delete*):**
   Satu partisi `(province_code, local_date)` pada `detections_by_province_date` memuat data dari **kedua satelit** dan hingga **dua tanggal UTC** (`SEM-03` butir 6). Oleh karena itu, **dilarang** melakukan *partition delete*. Penggantian NRT→SP wajib dilakukan dengan **row delete** menggunakan primary key lengkap `(province_code, local_date, frp, acq_datetime_utc, detection_id)` yang dibaca dari `detections_by_source_date` untuk `(satellite, source_acq_date_utc)` target, lalu menghapus baris tersebut dari `detections_by_source_date` sebelum memuat ulang data SP.
-- **Menjaga idempotensi `upsert_events` saat `frp` berubah (`DQ-08` / `KEP-05`):**
-  Karena `frp` berada pada clustering key `detections_by_province_date` (`B-P3-001`), nilai `frp` yang berubah untuk `detection_id` yang sama (mis. antar-poll `DAY_RANGE=2`) akan menghasilkan baris baru jika langsung di-upsert. Untuk mencegah duplikat dan menghindari 2,2 juta query satuan saat backfill:
+- **Menjaga idempotensi `upsert_events` saat kunci deteksi berubah (`DQ-08`, `KEP-05`, atau ganti `boundary_version`):**
+  Karena kunci partisi/clustering `detections_by_province_date` memuat `(province_code, local_date, frp, acq_datetime_utc)` sedangkan `detection_id` hanya bergantung pada `(processing_level, satellite, acq_datetime_utc, lat, lon)` (`A-P3-001 §4`, independen terhadap `boundary_version` dan `frp`), pemrosesan ulang dapat mengubah salah satu komponen kunci tersebut atau memindahkan status `INSIDE → OUTSIDE`. Untuk mencegah baris ganda atau baris basi:
   1. Writer (`B-P5-002`) membaca **satu partisi penuh** `(satellite, source_acq_date_utc)` dari `detections_by_source_date` sekaligus ke memori (≤ 12.000 baris/hari), bukan query per event.
-  2. Jika `detection_id` sudah ada dan `old_frp != new_frp`, writer menjalankan **row delete** pada `detections_by_province_date` memakai `old_frp` sebelum menulis nilai baru.
+  2. Untuk setiap event `INSIDE` yang masuk: bandingkan **seluruh kunci tersimpan** `(province_code, local_date, frp, acq_datetime_utc)` di indeks. Jika `detection_id` sudah ada dan **salah satu** field kunci tersebut berubah, writer menjalankan **row delete** pada `detections_by_province_date` memakai kunci lama sebelum menulis baris baru.
+  3. Untuk setiap event `OUTSIDE` (mis. `INSIDE → OUTSIDE` akibat `boundary_version` baru): jika `detection_id` masih tercatat di `detections_by_source_date`, writer menjalankan **row delete** pada `detections_by_province_date` (memakai kunci lama) **dan** menghapus entri tersebut dari `detections_by_source_date`.
+  4. Selain mekanisme per-event di atas, pergantian `boundary_version` juga memicu prosedur rebuild penuh (`B-P3-003`).
 - **Urutan tulis & pemulihan penulisan lintas partisi (non-atomik):**
   `detections_by_province_date` dan `detections_by_source_date` berada di partisi berbeda sehingga tidak bisa digabung dalam satu `LOGGED/UNLOGGED BATCH` (`06 §B` aturan 3).
   - *Urutan tulis:* (1) cek & hapus baris lama di `detections_by_province_date` bila `frp` berubah; (2) upsert ke `detections_by_province_date`; (3) upsert ke `detections_by_source_date`.
@@ -113,7 +118,7 @@ WHERE scope_key = ? AND granularity = ? AND period_start >= ? AND period_start <
 SELECT detection_id, source_id, processing_level, version_raw, satellite,
        acq_datetime_utc, local_date, local_tz, latitude, longitude,
        province_code, province_name, boundary_version,
-       bright_ti4, bright_ti5, frp, confidence_raw, confidence_class, daynight, type
+       bright_ti4, bright_ti5, frp, confidence_raw, confidence_class, daynight, type, dq_flags
 FROM detections_by_province_date
 WHERE province_code = ? AND local_date = ?;
 
