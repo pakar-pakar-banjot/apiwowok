@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CQL_FILE="${SCRIPT_DIR}/../docker/init-dev-keyspace.cql"
-CASSANDRA_CONTAINER="${CASSANDRA_CONTAINER:-nusafire-cassandra-dev}"
+CASSANDRA_CONTAINER="${CASSANDRA_CONTAINER:-nusafire-cassandra-1}"
 
 "${SCRIPT_DIR}/wait-for-cassandra.sh"
 

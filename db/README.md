@@ -13,38 +13,39 @@ Konfigurasi Cassandra single-node untuk pengembangan lokal dan integrasi awal la
 
 ## 2. Struktur File
 
-- `db/docker/docker-compose.cassandra.yml` — Fragmen Docker Compose single-node (image terkunci, heap 1 GB, healthcheck `cqlsh`, volume persisten `cassandra_data`).
-- `db/docker/init-dev-keyspace.cql` — Inisialisasi keyspace dev (`nusafire_dev`) secara idempoten.
+- `db/docker/docker-compose.cassandra.yml` — **Fragmen** service Cassandra single-node (image terkunci, heap 1 GB, healthcheck `cqlsh`, volume persisten `cassandra_data`). Fragmen ini **tidak dijalankan sendiri**; `docker-compose.yml` di root mewarisinya lewat `extends`.
+- `db/docker/init-dev-keyspace.cql` — Inisialisasi keyspace dev (`nusafire_dev`) secara idempoten. Dijalankan otomatis oleh service `db-init` di compose root.
 - `db/scripts/wait-for-cassandra.sh` — Skrip readiness; melakukan polling `cqlsh -e 'describe keyspaces'` dan keluar dengan kode `0` jika siap sebelum timeout (default `180` detik).
-- `db/scripts/init-dev-keyspace.sh` — Menjalankan `wait-for-cassandra.sh` lalu menerapkan `init-dev-keyspace.cql`.
+- `db/scripts/init-dev-keyspace.sh` — Menjalankan `wait-for-cassandra.sh` lalu menerapkan `init-dev-keyspace.cql` (cadangan manual; biasanya tidak perlu karena `db-init`).
 
 ## 3. Cara Menjalankan & Verifikasi
 
-Dari root repository (atau worktree aktif):
+Cassandra dev **hanya** dijalankan lewat `docker-compose.yml` di root repository (atau worktree aktif). Satu cara, satu volume data (`nusafire_cassandra_data`), port hanya di `127.0.0.1`. Detail stack lengkap: [deploy/README.md](../deploy/README.md).
 
 ```bash
-# 1. Jalankan container Cassandra single-node
-docker compose -f db/docker/docker-compose.cassandra.yml up -d
+# 1. Jalankan Cassandra saja (+ keyspace dev lewat db-init); tanpa api/web
+docker compose up -d --wait cassandra db-init
 
-# 2. Tunggu hingga Cassandra siap (exit 0)
+# 2. (Opsional) Tunggu siap dari skrip/CI (exit 0)
 ./db/scripts/wait-for-cassandra.sh
 
-# 3. (Opsional) Inisialisasi keyspace dev nusafire_dev
-./db/scripts/init-dev-keyspace.sh
+# 3. Verifikasi langsung dengan cqlsh
+docker compose exec cassandra cqlsh -e "describe keyspaces"
 
-# 4. Verifikasi langsung dengan cqlsh
-docker exec nusafire-cassandra-dev cqlsh -e "describe keyspaces"
-
-# 5. Hentikan container (tambah -v jika ingin menghapus volume data)
-docker compose -f db/docker/docker-compose.cassandra.yml down
+# 4. Hentikan container. Data TETAP ada di volume.
+docker compose down
 ```
 
+> **Jangan** memakai `docker compose down -v`, `docker volume rm`, atau `docker volume prune` setelah data nyata dimuat: semuanya menghapus volume data Cassandra.
+
 Variabel lingkungan opsional untuk skrip:
-- `CASSANDRA_CONTAINER` (default: `nusafire-cassandra-dev`)
+- `CASSANDRA_CONTAINER` (default: `nusafire-cassandra-1`, nama yang diberikan Compose untuk proyek `nusafire`)
 - `TIMEOUT_SECONDS` (default: `180`)
 - `POLL_INTERVAL` (default: `5`)
 
-## 4. Serah-Terima ke Role C (`C-P4-004`)
+**Pindah dari cara lama** (`docker compose -f db/docker/docker-compose.cassandra.yml up`): cara itu membuat container `nusafire-cassandra-dev` dan volume terpisah `docker_cassandra_data` yang bentrok dengan compose root. Hapus sekali: `docker rm -f nusafire-cassandra-dev`, lalu `docker volume rm docker_cassandra_data` bila isinya tidak diperlukan.
 
-- Role C dapat menyertakan fragmen `db/docker/docker-compose.cassandra.yml` ke `docker-compose.yml` utama (mis. melalui `include:` atau `-f`).
+## 4. Integrasi dengan Role C (`C-P4-004`)
+
+- `docker-compose.yml` di root mewarisi fragmen lewat `extends` dan hanya menimpa port serta profil memori. Perubahan konfigurasi Cassandra dilakukan di fragmen ini (R2); perubahan stack di compose root (R3).
 - Gunakan `service_healthy` pada `depends_on` untuk service backend, atau panggil `db/scripts/wait-for-cassandra.sh` di skrip startup/CI.

@@ -1,9 +1,14 @@
+# FRAGMEN service Cassandra (milik R2, B-P4-001). JANGAN dijalankan sendiri.
+# Dipakai oleh docker-compose.yml di root lewat `extends`; jalankan dari root repo:
+#   docker compose up -d --wait cassandra db-init   # Cassandra saja
+#   docker compose up -d --wait                     # stack dev lengkap
+# Tanpa container_name: nama container diatur Compose (nusafire-cassandra-1), sehingga
+# tidak bentrok antar proyek Compose dan data tetap di satu volume (nusafire_cassandra_data).
 services:
   cassandra:
     image: cassandra:5.0.9
-    container_name: nusafire-cassandra-dev
     ports:
-      - "9042:9042"
+      - "127.0.0.1:9042:9042"
     environment:
       CASSANDRA_CLUSTER_NAME: nusafire-dev
       CASSANDRA_DC: dc1
