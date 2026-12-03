@@ -118,7 +118,7 @@ Menunggu persetujuan manusia: B-P3-002.
 ### P3 — Architecture & Technical Specs
 
 - [x] **B-P3-001** Access pattern matrix · R2 · bukti: docs/03-specs/database/02-access-patterns.md (2026-11-30), PR #36 (di-merge ke main, 294b07c) · disetujui: nayrarr & Lanang (R1), 2026-12-01 19.30 (dicatat atas pernyataan Lanang di sesi Claude Code, 2026-12-01)
-- [x] **B-P3-002** Model data logis & fisik + spesifikasi CQL · R2 · bukti: docs/03-specs/database/03-data-model.md, schema-v1.cql (cqlsh verified, 2026-12-01) · disetujui: —
+- [x] **B-P3-002** Model data logis & fisik + spesifikasi CQL · R2 · bukti: docs/03-specs/database/03-data-model.md, schema-v1.cql (cqlsh verified, 2026-12-04) · disetujui: —
 - [ ] **B-P3-003** Strategi read model/agregat & rebuild · R2 · bukti: — · disetujui: —
 - [x] **B-P3-004** Rencana eksperimen Cassandra · R2 · bukti: docs/03-specs/database/05-experiment-plan.md (2026-12-01) · disetujui: Lanang (R1), 2026-12-01, sesi Claude Code
 
