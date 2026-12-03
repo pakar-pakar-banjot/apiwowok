@@ -31,12 +31,12 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **15 / 15 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **5 / 5 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **8 / 8 / 25** |
-| Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 0 / 1 / 1 | 2 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **6 / 8 / 23** |
+| Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 2 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **7 / 8 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 7 / 8 / 11 | 8 / 9 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **37 / 39 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 8 / 8 / 11 | 8 / 9 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **38 / 39 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
-Menunggu persetujuan manusia: D-P3-001, D-P4-002.
+Menunggu persetujuan manusia: D-P4-002.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -210,7 +210,7 @@ Menunggu persetujuan manusia: D-P3-001, D-P4-002.
 
 ### P3 — Architecture & Technical Specs
 
-- [x] **D-P3-001** Spesifikasi UI + wireframe low-fi · R4 · bukti: draf agen 2026-12-01, branch d/D-P3-001-ui-spec: docs/03-specs/ui/01-ui-spec.md + wireframes/ (4 file, diagram teks); 3 rute (Dashboard, Bandingkan, Status), 31 ID elemen ↔ field API; skrip cek: setiap ID wireframe punya baris di tabel §7, semua nama field ada di docs/03-specs/api/openapi.yaml (C-P3-002, sudah di main; dicek ulang 2026-12-01), setiap FR UI punya elemen, 47 AC yang diacu ada di dokumen FR (LULUS); 9 pertanyaan ke R3 (G-1…G-9) dan 9 keputusan terbuka G3 (O-UI-1…9); review silang C belum dilakukan; teks disclaimer final tetap HD-25 · disetujui: —
+- [x] **D-P3-001** Spesifikasi UI + wireframe low-fi · R4 · bukti: draf agen 2026-12-01, branch d/D-P3-001-ui-spec: docs/03-specs/ui/01-ui-spec.md + wireframes/ (4 file, diagram teks); 3 rute (Dashboard, Bandingkan, Status), 31 ID elemen ↔ field API; skrip cek: setiap ID wireframe punya baris di tabel §7, semua nama field ada di docs/03-specs/api/openapi.yaml (C-P3-002, sudah di main; dicek ulang 2026-12-01), setiap FR UI punya elemen, 47 AC yang diacu ada di dokumen FR (LULUS); 9 pertanyaan ke R3 (G-1…G-9) dan 9 keputusan terbuka G3 (O-UI-1…9); review silang C belum dilakukan; teks disclaimer final tetap HD-25; review silang R3 (Zita) 2026-12-03: setuju dari sisi API; koreksi G-4 (rumus exclude_non_veg: nonaktif bila date_to > sp_end_date), G-8 (istilah PARTIAL/INCOMPLETE) dan 3 catatan perilaku masuk PR berikutnya · disetujui: Abigail (R4), 2026-12-03, dinyatakan langsung di sesi Claude Code; PR #45
 
 ### P4 — Development Harness
 
