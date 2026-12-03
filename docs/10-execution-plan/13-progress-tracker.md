@@ -32,10 +32,10 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **5 / 5 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **8 / 8 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **8 / 8 / 23** |
-| Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 8 / 8 / 11 | 9 / 9 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **39 / 39 / 110** |
+| Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **4 / 4 / 11** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 8 / 8 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **40 / 40 / 110** |
 
-Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
+Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G4.
 Menunggu persetujuan manusia: tidak ada.
 <!-- progress:summary:end -->
 
@@ -45,7 +45,7 @@ Menunggu persetujuan manusia: tidak ada.
 - [x] **GATE-G1** G1 — dataset, periode (OQ-05), batas provinsi (OQ-07), aturan NRT/SP, aturan DQ · bukti: paket G1 docs/01-dataset/07-dataset-recommendation.md; keputusan di 12 (HD-08…HD-11) + STATUS §3/§8; CR-03 diterapkan · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-11-22; suara Zita & Abigail disampaikan Lanang di sesi Claude Code
 - [x] **GATE-G2** G2 — requirements, NFR, semantik data, MVP terkunci · bukti: paket G2 = D-P2-001…003, C-P2-001, A-P2-001, B-P2-001 (semua ✅); keputusan di 12 (HD-12, HD-13, HD-20, HD-29…HD-36) + STATUS §1/§6/§8 (X-P2-901) · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30)
 - [ ] **GATE-G3** G3 — kontrak canonical event, access patterns, model data, OpenAPI, UI spec, ADR · bukti: — · disetujui: —
-- [ ] **GATE-G4** G4 — harness: repo, AGENTS.md, Compose, CI hijau · bukti: — · disetujui: —
+- [x] **GATE-G4** G4 — harness: repo, AGENTS.md, Compose, CI hijau · bukti: paket G4 = A-P4-001/002, B-P4-001, C-P4-001/004/005, D-P4-001/002/003 (semua ✅); uji fresh clone X-P4-901 dari `main` `7816ac7` (2026-12-03) setelah PR #52 (LF) dan #53 (satu compose dev); AGENTS.md lengkap (D-P4-003 ✅); CI `main` hijau; tindak lanjut terbuka: patch cross-spawn oleh Abigail (R4) + STATUS §1/§6/§8 · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-12-03 23.28 WIB; disampaikan Lanang di sesi Claude Code
 - [ ] **GATE-G5** G5 — ETL dua mode + Cassandra berisi data nyata, test DB & ETL lulus · bukti: — · disetujui: —
 - [ ] **GATE-G6** G6 — API + dashboard berjalan di data nyata secara lokal (integrasi lokal pertama) · bukti: — · disetujui: —
 - [ ] **GATE-G7** G7 — test, idempotensi, eksperimen, deploy cloud, feature freeze dipatuhi · bukti: — · disetujui: —
@@ -259,7 +259,7 @@ Menunggu persetujuan manusia: tidak ada.
 
 ### P4 — Development Harness
 
-- [ ] **X-P4-901** Paket G4: uji fresh clone · Koordinator (R2) · bukti: — · disetujui: —
+- [x] **X-P4-901** Paket G4: uji fresh clone · Koordinator (R2) · bukti: uji fresh clone 2026-12-03 dari `main` `7816ac7` di WSL (`~/fresh-clone-g4`), dijalankan agen Claude Code atas izin Lanang (R1) dan diterima tim 4/4 sebagai bukti (menyimpang dari kriteria "oleh anggota bukan pemilik harness"; disampaikan Lanang 2026-12-03 23.28 WIB): clone Linux dan clone `core.autocrlf=true` bersih, `.sh` ber-LF; check_env exit 0; `pre-commit run --all-files` exit 0 (10 Passed); pipeline `uv sync --locked` + pytest 30 passed; deploy unittest 12 OK; web di Node 24.14.1: npm ci, lint, format:check, test (23), build exit 0; `docker compose up -d --wait` exit 0 dalam 127 s tanpa override, api/web/cassandra healthy, db-init Exited (0), /health, /ready, web → 200, port hanya 127.0.0.1; data bertahan setelah `docker compose down` tanpa `-v`; hanya `.env.example` yang ter-track; CI `main` `7816ac7` success. Hambatan yang ditemukan dan sudah diperbaiki: bentrok `container_name` Cassandra (PR #53), CRLF di Git for Windows (PR #52). Terbuka: `npm audit` 1 critical (cross-spawn 7.0.6 lewat eslint), patch oleh Abigail (R4) · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-12-03 23.28 WIB, sesi Claude Code; dicatat Lanang (R1)
 
 ### P5 — ETL & Cassandra Implementation
 
