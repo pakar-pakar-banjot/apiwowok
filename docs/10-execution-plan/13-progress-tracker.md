@@ -31,12 +31,12 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **15 / 15 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **5 / 5 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **8 / 8 / 25** |
-| Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 2 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **7 / 8 / 23** |
+| Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **8 / 8 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **3 / 3 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 8 / 8 / 11 | 8 / 9 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **38 / 39 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 8 / 8 / 11 | 9 / 9 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **39 / 39 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2.
-Menunggu persetujuan manusia: D-P4-002.
+Menunggu persetujuan manusia: tidak ada.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -216,7 +216,7 @@ Menunggu persetujuan manusia: D-P4-002.
 
 - [x] **D-P4-003** AGENTS.md & CLAUDE.md lengkap · R4 · bukti: draf agen 2026-12-01, branch d/D-P4-003-agents-claude-md: AGENTS.md ditambah §7 standar per bahasa (Python, CQL, TypeScript/React, Compose/env, dokumen, commit), §8 perintah verifikasi + DoD, §9 protokol Claude Code vs Codex, 2 butir STOP baru di §6; CLAUDE.md ditambah 3 butir; tautan baru semuanya valid; 4 prompt implementer + prompt Codex dicek terhadap AGENTS.md (tidak ada pertentangan). Review manual belum dilakukan manusia. Temuan di luar area: 07-file-ownership-matrix §3 butir 3 (worktree ../apiwowok-<id>), §4 (judul PR [ID], squash merge, trailer agen) bertentangan dengan AGENTS.md §3.7/§5a · disetujui: Abigail (R4), 2026-12-01, dinyatakan langsung di sesi Claude Code; PR #46
 - [x] **D-P4-001** Scaffold React + Leaflet + lint/test · R4 · bukti: draf agen 2026-11-28, branch d/D-P4-001-react-scaffold: web/ (Vite + React 19 + TypeScript + Leaflet; peta dasar statis dengan atribusi OSM sementara); `npm run lint && npm test && npm run build` lulus (exit 0; 4 test lulus, 0 vulnerabilities); belum diuji di peramban nyata dan belum ada CI untuk web (C-P4-005) · disetujui: Abigail (R4), 2026-11-28, dinyatakan langsung di sesi Claude Code; PR #19
-- [x] **D-P4-002** Mock API dari contoh OpenAPI · R4 · bukti: web/src/mocks/ (MSW; 10 handler GET dari openapi.yaml, flag VITE_USE_MOCK), web/README.md; dependensi dev baru msw, ajv, ajv-formats, yaml disetujui Abigail 2026-12-03 di sesi; npm test 23 lulus (setiap contoh dan respons mock divalidasi ke skema OpenAPI), lint dan build lulus · disetujui: —
+- [x] **D-P4-002** Mock API dari contoh OpenAPI · R4 · bukti: web/src/mocks/ (MSW; 10 handler GET dari openapi.yaml, flag VITE_USE_MOCK), web/README.md; dependensi dev baru msw, ajv, ajv-formats, yaml disetujui Abigail 2026-12-03 di sesi; npm test 23 lulus (setiap contoh dan respons mock divalidasi ke skema OpenAPI), lint dan build lulus · disetujui: Abigail (R4), 2026-12-03, dinyatakan langsung di sesi Claude Code; PR #49
 
 ### P6 — Backend & Frontend Implementation
 
