@@ -10,10 +10,13 @@ if (!root) {
   throw new Error('Elemen #root tidak ditemukan di index.html');
 }
 
-void enableMocking().then(() => {
-  createRoot(root).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
-});
+// Bila mock gagal menyala, aplikasi tetap dirender (galat dicatat di konsol).
+void enableMocking()
+  .catch((error: unknown) => console.error('Mock API gagal menyala:', error))
+  .finally(() => {
+    createRoot(root).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  });

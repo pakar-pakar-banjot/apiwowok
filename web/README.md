@@ -26,6 +26,8 @@ Selama backend belum ada, frontend dapat memakai mock yang **hanya berisi contoh
 | Test       | `src/mocks/mocks.test.ts` memvalidasi setiap contoh dan respons mock terhadap skema OpenAPI (Ajv, JSON Schema 2020-12).                                                                             |
 | Berkas     | `src/mocks/` (`contract.ts`, `handlers.ts`, `browser.ts`, `server.ts`, `enable.ts`); `public/mockServiceWorker.js` dibuat oleh `npx msw init public --save` dan jangan diedit.                      |
 
+Catatan build: `public/mockServiceWorker.js` selalu ikut tersalin ke `dist/` (aturan folder `public/` Vite), tetapi tidak aktif karena tidak pernah didaftarkan bila flag mati. Kode mock (handler dan contoh kontrak) tidak ada di bundel JS.
+
 **Peringatan:** jangan set `VITE_USE_MOCK=true` pada build produksi atau cloud. Mock bukan data nyata; angkanya contoh kontrak dan tidak boleh ditampilkan sebagai data deteksi.
 
 ## Keputusan yang dipakai
