@@ -4,18 +4,18 @@
 > File ini adalah **ringkasan dan penunjuk**. Sumber kebenaran tetap dokumen yang dirujuk. Jika ada konflik, dokumen yang dirujuk yang berlaku, dan file ini wajib diperbaiki.
 > Diperbarui setiap kali melewati gerbang fase atau ada keputusan baru.
 
-Terakhir diperbarui: **2026-11-30** (setelah G2).
+Terakhir diperbarui: **2026-12-03** (setelah G4).
 
 ## 1. Posisi saat ini
 
 | Item | Nilai |
 |---|---|
-| Fase aktif | **Fase 3 — Spesifikasi & kontrak** dan **Fase 4 — Development harness** (setelah G2, 2026-11-29). Syarat masuk G3: A-P3-001/002, B-P3-001/002/003, C-P3-001/002, D-P3-001 ([10 §G3](10-execution-plan/10-phase-gates.md)). Fase 2 ditutup: requirements di [docs/02-requirements/](02-requirements/), semantik data dan query di [docs/03-specs/](03-specs/). C-P1-001 (toolchain & cloud) masih berjalan (PR #24). |
-| Gerbang terakhir | **G2 (requirements) disetujui 2026-11-29** (4/4); sebelumnya G1 2026-11-22, GATE-EP dan G0 2026-11-19 |
+| Fase aktif | **Fase 3 — Spesifikasi & kontrak**. Syarat masuk G3: A-P3-001/002, B-P3-001/002/003, C-P3-001/002, D-P3-001 ([10 §G3](10-execution-plan/10-phase-gates.md)); yang belum: B-P3-002, B-P3-003, lalu X-P3-901. **Fase 4 ditutup: G4 disetujui 2026-12-03.** Tugas implementasi Fase 5–6 butuh G3 **dan** G4 ([10 §3 DoR 5](10-execution-plan/10-phase-gates.md#3-definition-of-ready--definition-of-done)), jadi G3 sekarang jalur kritis. Fase 2 ditutup: requirements di [docs/02-requirements/](02-requirements/), semantik data dan query di [docs/03-specs/](03-specs/). |
+| Gerbang terakhir | **G4 (harness) disetujui 2026-12-03** (4/4); sebelumnya G2 2026-11-29, G1 2026-11-22, GATE-EP dan G0 2026-11-19 |
 | Kalender kerja | D1 = 2026-11-19 … D21 = 2026-12-09 (asumsi A-22; presentasi diasumsikan 2026-12-10, HD-23). Jadwal yang berlaku: [05-project-schedule](10-execution-plan/05-project-schedule.md) (CR-04): G1 D3 · G2 D7 · G3/G4 D8 · G5/G6 D14 · freeze D17 · G7 D18 · G8 D20 |
 | Tim | R1/A **Lanang** (Data/ETL; GitHub `r3gulus-4rcturus`) · R2/B **Abi Funn** (Cassandra + **koordinator**; `Benhanan14406`) · R3/C **Zita** (Backend & DevOps; `nayraarr`) · R4/D **Abigail** (Frontend & Delivery; `namarabigail`). 4 jam/hari; R1 & R3 ±5 jam/hari pada D9–D15 ([01-role-charters](10-execution-plan/01-role-charters.md)) |
 | Repo | `github.com/pakar-pakar-banjot/apiwowok`. Fase 0, rencana eksekusi, Fase 1, dan G1 sudah di `main` (PR #1). **PR tugas langsung ke `main`; pengelompokan per fase lewat GitHub Milestone `P1`…`P8`** ([AGENTS.md §5a](../AGENTS.md#5a-branch-pr-dan-milestone-wajib)); tag `g<N>-approved` di `main` saat gerbang disetujui. Branch fase (`phase/p2-requirements`, `phase/p4-harness`) tidak dipakai lagi sejak 2026-11-26. |
-| Kode aplikasi | Belum ada |
+| Kode aplikasi | Harness Fase 4 saja: skeleton `pipeline/` (tahap S1–S8 + fixtures data nyata), scaffold `web/` + mock API, Cassandra dev lewat `docker-compose.yml` root (satu-satunya cara, sejak PR #53), CI per komponen. Logika ETL, API, dan dashboard menyusul di Fase 5–6. |
 
 ## 1a. Rencana eksekusi & progres
 
@@ -93,6 +93,8 @@ Detail lengkap dan tautan sumber: [08 §7](00-discovery/08-data-source-alternati
 | OQ-23–OQ-27 (cloud: penyedia, Cassandra di cloud, lokasi poller, keamanan, alur kerja tanpa Docker) | Fase 3–4 / ≤ D12 |
 | NA-05 repo privat; NA-06 ritme komunikasi; NA-07 opsi cloud | Tim |
 | Keputusan G3–G4: HD-14, HD-15, HD-17–HD-19, HD-21 (HD-12, HD-13, HD-20 sudah diputuskan di G2) | [12](10-execution-plan/12-human-decision-register.md) |
+| Tindak lanjut G4: review patch `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m, dev lewat eslint; hanya `web/package-lock.json`) yang ikut di PR #54 atas permintaan Lanang | R4 (Abigail, pemilik `web/`), sebelum PR #54 di-merge |
+| Laptop yang pernah menjalankan Cassandra B-P4-001 sendiri: `docker rm -f nusafire-cassandra-dev` sekali (lihat [deploy/README §3](../deploy/README.md#3-pemecahan-masalah)) | Setiap anggota |
 
 ## 7. Rencana Fase 1 (Dataset Feasibility)
 
@@ -124,3 +126,4 @@ Batasan Fase 1:
 | 2026-11-19 | **HD-06 diganti:** tidak ada review wajib antar peran; tugas selesai saat seorang manusia mengisi `disetujui:`, dan dependensi Hard hanya butuh persetujuan itu. Protokol agen wajib di [AGENTS.md](../AGENTS.md) + `tools/task.py` (cek tugas dari graf dependensi). |
 | 2026-11-22 | **G1 disetujui** (4/4: Lanang, Abi Funn, Zita, Abigail; suara Zita & Abigail disampaikan Lanang). Keputusan: periode 2023-01-01 sampai sekarang (HD-09); NOAA-20 + NOAA-21, SP lalu NRT; tumpang tindih per (satelit, tanggal UTC) (HD-10); batas BIG Juni 2026, cadangan B5, lisensi masih dikonfirmasi (HD-08); DQ-01 … DQ-15 (HD-11); polling 15 menit (R1); [CR-03](change-requests/CR-03.md) diterapkan ke register asumsi. X-P1-902 didelegasikan Abi Funn ke Lanang. |
 | 2026-11-29 | **G2 disetujui** (4/4: Lanang, Abi Funn, Zita, Abigail; 15.00 WIB; disampaikan Lanang di sesi Claude Code 2026-11-30). Semua rekomendasi Fase 2 diterima: default confidence semua kelas (HD-12); angka NFR §11 (HD-13); urutan descoping (HD-20); KEP-02…05 dan Q-1…Q-6 dicatat sebagai HD-29…HD-36. X-P2-901 didelegasikan Abi Funn ke Lanang. |
+| 2026-12-03 | **G4 disetujui** (4/4: Lanang, Abi Funn, Zita, Abigail; 23.28 WIB; disampaikan Lanang di sesi Claude Code). Paket: 9 tugas masuk ✅, AGENTS.md lengkap (D-P4-003), CI `main` hijau. Uji fresh clone X-P4-901 dijalankan agen Claude Code atas izin Lanang dan **diterima tim sebagai bukti**, menyimpang dari kriteria "oleh anggota bukan pemilik harness" ([10 §G4](10-execution-plan/10-phase-gates.md)). Hambatan uji diperbaiki sebelum persetujuan: PR #52 (`.gitattributes`, LF untuk Git for Windows) dan PR #53 (Cassandra dev hanya lewat compose root, tanpa `container_name`, peringatan `down -v`); keduanya disetujui tim via WA 23.13 WIB. Patch `cross-spawn` 7.1.2 (`npm audit` 0) ikut di PR #54 atas permintaan Lanang, menunggu review Abigail (R4). |

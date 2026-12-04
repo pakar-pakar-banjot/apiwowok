@@ -26,6 +26,8 @@ docker compose ps -a        # cassandra/api/web: healthy; db-init: Exited (0)
 - `db-init` membuat keyspace `nusafire_dev` dari [`db/docker/init-dev-keyspace.cql`](../db/docker/init-dev-keyspace.cql) (milik R2) secara idempoten; aman dijalankan ulang di setiap `up`.
 - Service `cassandra` memakai fragmen R2 [`db/docker/docker-compose.cassandra.yml`](../db/docker/docker-compose.cassandra.yml) lewat `extends`. Yang ditimpa di sini hanya port (`127.0.0.1`, NFR-21) dan profil memori lewat env (ADR-002).
 - `!override` pada `ports` butuh Docker Compose ≥ 2.24.
+- Compose ini adalah **satu-satunya** cara menjalankan stack dev, termasuk Cassandra saja (`docker compose up -d --wait cassandra db-init`). Fragmen di `db/docker/` tidak dijalankan sendiri.
+- Hentikan dengan `docker compose down`; data Cassandra tetap di volume `nusafire_cassandra_data`. **Jangan** memakai `docker compose down -v`, `docker volume rm`, atau `docker volume prune` setelah data nyata dimuat (Fase 5): volume data ikut terhapus dan backfill harus diulang.
 
 ## 2. Variabel environment
 
@@ -54,7 +56,8 @@ Profil memori Cassandra (ADR-002): **dev** `1G`/`2g` (default) dan **aplikasi** 
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | `web` exit 1, log npm `UNABLE_TO_VERIFY_LEAF_SIGNATURE` / `Exit handler never called!` | Antivirus/proxy memeriksa HTTPS dengan CA sendiri (mis. "AVG Web/Mail Shield"). Windows memercayainya, container tidak | Matikan fitur pemindaian HTTPS antivirus, **atau** ekspor CA itu ke berkas `.pem` lalu buat `docker-compose.override.yml` lokal (jangan di-commit) yang me-mount berkas itu ke service `web` dan menyetel `NODE_EXTRA_CA_CERTS`. Jangan mematikan verifikasi TLS (`strict-ssl=false`) |
-| Port sudah dipakai | Container Cassandra B-P4-001 (`docker compose -f db/docker/...`) atau aplikasi lain masih jalan | `docker compose -f db/docker/docker-compose.cassandra.yml down`, atau ganti `CASSANDRA_PORT`/`API_PORT`/`WEB_PORT` di `.env` |
+| `Conflict. The container name "/nusafire-cassandra-dev" is already in use`, atau port 9042 sudah dipakai | Container dari cara lama (`docker compose -f db/docker/docker-compose.cassandra.yml up`, sebelum 2026-12-03) masih ada, walaupun sudah berhenti | `docker rm -f nusafire-cassandra-dev`; volumenya (`docker_cassandra_data`) terpisah dan bisa dihapus dengan `docker volume rm docker_cassandra_data` bila isinya tidak diperlukan |
+| Port sudah dipakai (lainnya) | Aplikasi lain memakai port yang sama | Ganti `CASSANDRA_PORT`/`API_PORT`/`WEB_PORT` di `.env` |
 | `cassandra` lama tidak healthy / restart | RAM tidak cukup | Tutup aplikasi lain. Laptop < 8 GB RAM tidak disarankan menjalankan stack penuh (ADR-002) |
 
 ## 4. Batasan saat ini
