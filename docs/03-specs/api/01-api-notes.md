@@ -2,7 +2,7 @@
 
 ```yaml
 contract: D (Backend → Frontend)
-contract_version: 1.0.0
+contract_version: 1.0.1
 status: DRAF            # Menunggu persetujuan G3 dan persetujuan cakupan UI oleh R4
 owner: R3 (Zita)
 consumers: R4 (Abigail — mock D-P4-002, web), R2 (Abi Funn — cek kecocokan query)
@@ -43,7 +43,7 @@ Setiap operasi `/api/v1/*` memuat `x-query` (Q-xx dari B-P2-001/B-P3-001) dan `x
 | `GET /api/v1/provinces/{code}` | Q-02, Q-07 | `daily_province_aggregates`, `incomplete_days` | FR-12 | NFR-02 | 1 objek |
 | `GET /api/v1/detections` | Q-05 (+ Q-02 untuk `total_count`) | `detections_by_province_date` | FR-03, FR-04, FR-24 | NFR-04 | `limit` ≤ 5.000, ≤ 7 hari |
 | `GET /api/v1/frp/distribution` | Q-06 | `daily_frp_histogram` | FR-11 (Should) | NFR-03 (`ASSUMPTION`: belum ada NFR khusus) | 8 bin |
-| `GET /api/v1/pipeline/status` | Q-08 (+ status per sumber) | `ingest_runs` (+ lihat §5 butir 2) | FR-13, FR-14, FR-20 | NFR-05 | `limit` ≤ 100 |
+| `GET /api/v1/pipeline/status` | Q-08, Q-01 (status per sumber, CR-08) | `ingest_runs`, `metadata_registry` (`entry_type='SOURCE'`; lihat §5 butir 2) | FR-13, FR-14, FR-20 | NFR-05 | `limit` ≤ 100 |
 
 Cakupan Q-xx: Q-01 … Q-08 semuanya dipakai. FR yang membaca data (matriks B-P2-001 §3) semuanya punya endpoint. FR-07 (perbandingan periode, Should) memakai dua panggilan `/timeline` atau `/summary` dengan filter yang sama, tanpa endpoint khusus.
 
@@ -148,4 +148,4 @@ Hasil 2026-12-01 (output persis ada di deskripsi PR):
 
 ## 9. Versi
 
-`info.version` = `contract_version` = 1.0.0. Setelah G3, perubahan mengikuti [06 §0](../../10-execution-plan/06-interface-contracts.md#0-register-kontrak): patch (teks), minor (field opsional baru), major (ubah/hapus field atau makna) = CR + persetujuan R4 dan R2.
+`info.version` = `contract_version` = 1.0.1 (patch CR-08: `x-query` `getPipelineStatus`). Setelah G3, perubahan mengikuti [06 §0](../../10-execution-plan/06-interface-contracts.md#0-register-kontrak): patch (teks), minor (field opsional baru), major (ubah/hapus field atau makna) = CR + persetujuan R4 dan R2.

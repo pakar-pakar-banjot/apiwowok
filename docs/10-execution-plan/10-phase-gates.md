@@ -111,7 +111,7 @@ Satu tugas = satu implementer. Default: Claude Code mengimplementasi, Codex me-r
 | CR-02 | STATUS.md: koreksi lokasi dokumen Fase 0 (`main`, bukan hanya `docs/phase-0-discovery`); tambah tautan ke rencana eksekusi | STATUS.md | Disetujui tim 2026-11-19 (HD-04), diterapkan |
 | CR-03 | Pembaruan register asumsi dari hasil verifikasi Fase 1 (A-P1-005) | 03-assumptions-register | Akan diusulkan di G1 |
 | CR-04 | Jadwal charter §10: milestone baru dari 05-project-schedule | charter §10 | Disetujui tim 2026-11-19 (HD-04) |
-| CR-05 | ETL §13: tambah metode writer `upsert_outside_counts` (X-P3-901, K-1) | 03-etl-spec | Diusulkan 2026-12-05 |
-| CR-06 | ETL: mode replay file poll offline untuk rebuild penuh (X-P3-901, K-2) | 03-etl-spec | Diusulkan 2026-12-05 |
+| CR-05 | ETL §13: tambah metode writer `upsert_outside_counts` (X-P3-901, K-1) | 03-etl-spec | Disetujui R1, diterapkan 2026-12-05 |
+| CR-06 | ETL: mode replay file poll offline untuk rebuild penuh (X-P3-901, K-2) | 03-etl-spec | Disetujui R1, diterapkan 2026-12-05 |
 | CR-07 | UI spec: terapkan hasil review R3 G-1…G-9 (X-P3-901, K-3) | ui/01-ui-spec | Diusulkan 2026-12-05 |
-| CR-08 | Jejak Q-xx `/pipeline/status` ↔ Q-01 (X-P3-901, K-4) | openapi.yaml, 02-access-patterns | Diusulkan 2026-12-05 |
+| CR-08 | Jejak Q-xx `/pipeline/status` ↔ Q-01 (X-P3-901, K-4) | openapi.yaml, 02-access-patterns | Disetujui R3, diterapkan 2026-12-05 |

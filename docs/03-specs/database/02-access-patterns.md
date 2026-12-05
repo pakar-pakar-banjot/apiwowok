@@ -2,7 +2,7 @@
 
 ```yaml
 contract: C (Cassandra → Backend), bagian access patterns
-contract_version: 1.0.0
+contract_version: 1.0.1
 status: DRAF            # Menunggu review silang R3 (C-P3-002) dan persetujuan G3
 owner: R2 (Abi Funn)
 consumers: R3 (Zita — C-P3-002), R1 (Lanang — validasi kompatibilitas B-P3-001/A-P3-001)
@@ -38,7 +38,7 @@ consumers: R3 (Zita — C-P3-002), R1 (Lanang — validasi kompatibilitas B-P3-0
 
 | ID | Query & Endpoint Kontrak D | Tabel Target | Partition Key (`K`) | Clustering Key (`C`) | Pola Query CQL (tanpa `ALLOW FILTERING`) | Partisi Dibaca per Request | Baris/Partisi (p99 / Maks) | Ukuran Partisi (p99 / Maks) | Status Batas (≤ 10 MB) |
 |---|---|---|---|---|---|---|---|---|---|
-| `Q-01` | Metadata sistem, 38 provinsi & rentang tersedia (`/meta`, `/ready`) | `metadata_registry` | `(registry_scope)` | `(entry_type ASC, entry_key ASC)` | `SELECT * FROM metadata_registry WHERE registry_scope = 'GLOBAL'` | **1** | 39 / < 50 (`VERIFIED`) | ±6 KB / < 15 KB (`ASSUMPTION`) | ✅ Aman |
+| `Q-01` | Metadata sistem, 38 provinsi & rentang tersedia, status per sumber (`/meta`, `/ready`, `/pipeline/status`, CR-08) | `metadata_registry` | `(registry_scope)` | `(entry_type ASC, entry_key ASC)` | `SELECT * FROM metadata_registry WHERE registry_scope = 'GLOBAL'` | **1** | 39 / < 50 (`VERIFIED`) | ±6 KB / < 15 KB (`ASSUMPTION`) | ✅ Aman |
 | `Q-02` | Ringkasan KPI periode & provinsi aktif (`/summary`, `/provinces/{code}`) | `daily_province_aggregates` | `(local_month)` | `(local_date ASC, province_code ASC, satellite ASC, confidence_raw ASC)` | `SELECT ... FROM daily_province_aggregates WHERE local_month = ? AND local_date >= ? AND local_date <= ?` (per bulan di rentang) | **1–2** (default 30 hari); maks 47 (4 tahun) | ~3.500 / 7.068 (`VERIFIED` max: `31×38×6`) | ±0,5 MB / ±1,1 MB (`ASSUMPTION`) | ✅ Aman |
 | `Q-03` | Timeline harian / bulanan, nasional atau per provinsi (`/timeline`) | `timeline_aggregates` | `(scope_key, granularity)` | `(period_start ASC, satellite ASC, confidence_raw ASC)` | `SELECT ... FROM timeline_aggregates WHERE scope_key = ? AND granularity = ? AND period_start >= ? AND period_start <= ?` | **1** | Harian: 8.514 (`1.419×6`); Bulanan: 282 (`47×6`) (`VERIFIED`) | Harian: ±1,3 MB; Bulanan: ±45 KB (`ASSUMPTION`) | ✅ Aman |
 | `Q-04` | Ranking Top-N provinsi (`/provinces/ranking`) | `daily_province_aggregates` | `(local_month)` | `(local_date ASC, province_code ASC, satellite ASC, confidence_raw ASC)` | `SELECT ... FROM daily_province_aggregates WHERE local_month = ? AND local_date >= ? AND local_date <= ?` (agregasi & sort di app) | **1–2** (default 30 hari); maks 47 (4 tahun) | ~3.500 / 7.068 (`VERIFIED`) | ±0,5 MB / ±1,1 MB (`ASSUMPTION`) | ✅ Aman |
