@@ -255,7 +255,7 @@ Menunggu persetujuan manusia: tidak ada.
 
 ### P3 — Architecture & Technical Specs
 
-- [ ] **X-P3-901** Paket G3 + cek konsistensi lintas kontrak · Koordinator (R2) · bukti: — · disetujui: —
+- [ ] **X-P3-901** Paket G3 + cek konsistensi lintas kontrak · Koordinator (R2) · bukti: belum selesai (2026-12-05, branch `x/X-P3-901-g3-gate-package`, dikerjakan agen Claude Code atas izin Abi Funn bersama Lanang): laporan docs/03-specs/README.md §2: canonical→CQL 30/30 field, OpenAPI 158 field bersumber, UI 29 baris → 0 field tak dikenal, enum sama, tanpa ALLOW FILTERING/counter, validate_openapi ERRORS: 0, validate_samples PASS; **4 ketidakcocokan terbuka** K-1…K-4 → CR-05…CR-08 (Diusulkan). Keputusan G3 tim 4/4 2026-12-05 dicatat di 12 (HD-14…19, HD-21, HD-37…39) + STATUS. Kriteria "0 ketidakcocokan terbuka" belum terpenuhi · disetujui: —
 
 ### P4 — Development Harness
 
