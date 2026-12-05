@@ -189,7 +189,7 @@ Agen hanya menyusun opsi dan rekomendasi; keputusan di tangan tim (STATUS §2 bu
 | O-UI-6 | Aturan kesegaran per satelit di `SH-3` (G-3) | (a) sumber terbaru per satelit · (b) sumber terburuk per satelit | (a), keempat sumber tampil di halaman Status |
 | O-UI-7 | Periode B default di Perbandingan | (a) periode sebelumnya dengan panjang sama · (b) kosong sampai dipilih | (a) |
 | O-UI-8 | Tata letak layar kecil dan aksesibilitas (kontras, fokus keyboard) | Belum ada requirement di FR/NFR | Wireframe hanya desktop; tambahkan requirement lewat CR bila dibutuhkan |
-| O-UI-9 | Run di luar batas 100 (tidak ada paginasi di kontrak) | (a) cukup `limit` + filter `status`/`mode` · (b) minta paginasi lewat CR | (a) |
+| O-UI-9 | Run di luar batas 100 (tidak ada paginasi di kontrak) | (a) cukup `limit` + filter `status`/`mode` · (b) minta paginasi lewat CR | (a). **Diputuskan (a)** oleh Abigail (R4), dinyatakan langsung di chat tim 2026-12-05 dan dicatat di sesi Claude Code 2026-12-06 |
 
 ## 11. Traceability FR ↔ elemen
 
