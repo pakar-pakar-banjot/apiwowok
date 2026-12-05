@@ -10,6 +10,7 @@ consumers: R2 (B-P5-003 — implementasi rebuild), R1 (A-P5 — pemanggilan S7),
 
 > Fase 3 · Draf agen 2026-12-05 · Pemilik: R2 (Abi Funn)
 > Input: [03-data-model.md](03-data-model.md) (`B-P3-002`), [schema-v1.cql](schema-v1.cql), [03-etl-spec.md](../data/03-etl-spec.md) (`A-P3-002`), [01-data-semantics.md](../data/01-data-semantics.md) (`SEM-00`).
+> Label: [legenda](../../00-discovery/README.md#label-status-informasi). Strategi di bawah berstatus `RECOMMENDATION` sampai disetujui G3.
 
 ---
 
@@ -43,13 +44,13 @@ Semua baris agregat `INSIDE` menyimpan dua kolom absolut (`RC-03` & `FR-10`):
 ## 3. Pemicu Hitung Ulang (Incremental & Backfill — `S7`)
 
 ### 3.1 Pemicu
-1. **Setiap selesai `upsert_events` pada tahap `S7` (`03-etl-spec.md §3`):** ETL memanggil `recompute_aggregates(satellite, local_dates)` untuk jendela `local_date ∈ [DATE, DATE + N + 1]` (ditambah `+1` hari karena konversi UTC ke WIT/WITA/WIB dapat menggeser tanggal lokal maksimal +1 hari per `SEM-03` butir 6).
+1. **Setiap selesai `upsert_events` pada tahap `S7` (`03-etl-spec.md §3`):** ETL memanggil `recompute_aggregates(satellite, local_dates)` untuk jendela `local_date ∈ [DATE, DATE + N]` (sesuai `03-etl-spec.md §S7`, mencakup pergeseran zona lokal maks +1 hari per `SEM-03` butir 6).
 2. **Setelah penggantian NRT→SP (`HD-10`):** Setelah baris NRT dihapus dan baris SP dimuat untuk `(satellite, source_acq_date_utc = D)`, `recompute_aggregates` dipanggil untuk `local_date ∈ [D, D + 1]`, dan `upsert_outside_counts` dipanggil ulang dari file SP tanggal `D` (§3.3).
 3. **Untuk `OUTSIDE` (`FR-02`):** Pipeline memanggil `upsert_outside_counts(records)` per `(source_acq_date_utc, satellite, confidence_raw)` dengan nilai absolut dari file unit/raw zone (§3.3), **bukan** menjumlahkan `ingest_runs.outside_count`.
 
 ### 3.2 Prosedur `recompute_aggregates(satellite, local_dates)`
-Untuk setiap `local_date` dalam `local_dates`:
-1. **Baca detail:** Iterasi 38 `province_code` BIG pada `detections_by_province_date WHERE province_code = ? AND local_date = ?` (tanpa `ALLOW FILTERING`; p99 ≤ 970 baris/partisi, maks 13.217 baris) dan saring `satellite` target di memori.
+Untuk setiap `local_date` dalam `local_dates` (langkah 1–3 & `DAILY`), lalu satu kali per `local_month` unik dalam `local_dates` (langkah 4b):
+1. **Baca detail:** Iterasi 38 `province_code` BIG pada `detections_by_province_date WHERE province_code = ? AND local_date = ?` (tanpa `ALLOW FILTERING`; p99 ≤ `970` baris/partisi, maks `13.217` baris [`VERIFIED`, `00-volume-estimates.md`]) dan saring `satellite` target di memori.
 2. **Hitung nilai absolut:** Kelompokkan per `(province_code, confidence_raw)`:
    - Hitung `detection_count`, `veg_detection_count`, dan `processing_levels`.
    - Petakan tiap `frp` ke 8 bin tetap (`01_0-5` … `08_500+` MW per `02-access-patterns.md §4.5`) untuk `daily_frp_histogram`.
@@ -57,8 +58,8 @@ Untuk setiap `local_date` dalam `local_dates`:
    - Baca kunci existing pada `daily_province_aggregates` dan `daily_frp_histogram` untuk `(local_month, local_date)` dan `satellite` target (simpan daftar `province_code` yang sebelumnya ada untuk dipakai di langkah 4).
    - Tulis seluruh kombinasi `(province_code, confidence_raw)` dengan `count > 0`, dan **hapus baris** yang sebelumnya ada tetapi kini bernilai `0` (mis. saat NRT→SP menurunkan jumlah deteksi menjadi 0).
 4. **Perbarui `timeline_aggregates` (`DAILY` & `MONTHLY`) dengan *zero-row cleanup*:**
-   - **`DAILY`:** Bangun himpunan `scope_key` = `{'NATIONAL'}` ∪ `{province_code dengan count > 0 pada langkah 2}` ∪ `{province_code yang sebelumnya punya baris di langkah 3}`. Untuk tiap `(scope_key, confidence_raw)` pada `(local_date, satellite)`: tulis jika total > 0, dan **hapus baris `DAILY`** jika total barunya = `0` (agar `Q-03` selalu identik dengan `Q-02`/`Q-04`).
-   - **`MONTHLY`:** Untuk `local_month` milik `local_date`, baca partisi `daily_province_aggregates WHERE local_month = ?` (maks 7.068 baris, ≤ 1,1 MB) dan hitung total bulanan per `(scope_key, satellite, confidence_raw)` (`scope_key` = `'NATIONAL'` dan setiap `province_code`). Baca juga baris `MONTHLY` existing untuk `(scope_key, 'MONTHLY', local_month, satellite)` di `timeline_aggregates`; tulis jika total > 0 dan **hapus baris `MONTHLY`** yang total barunya = `0`.
+   - **4a (`DAILY`, per `local_date`):** Bangun himpunan `scope_key` = `{'NATIONAL'}` ∪ `{province_code dengan count > 0 pada langkah 2}` ∪ `{province_code yang sebelumnya punya baris di langkah 3}`. Untuk tiap `(scope_key, confidence_raw)` pada `(local_date, satellite)`: tulis jika total > 0, dan **hapus baris `DAILY`** jika total barunya = `0` (agar `Q-03` selalu identik dengan `Q-02`/`Q-04`).
+   - **4b (`MONTHLY`, sekali per `local_month` unik dalam `local_dates` setelah semua `local_date` bulan tersebut diperbarui):** Baca partisi `daily_province_aggregates WHERE local_month = ?` (maks `7.068` baris [`VERIFIED`], ≤ `1,1 MB` [`ASSUMPTION`]) dan hitung total bulanan per `(scope_key, satellite, confidence_raw)` (`scope_key` = `'NATIONAL'` dan setiap `province_code`). Baca juga baris `MONTHLY` existing untuk `(scope_key, 'MONTHLY', local_month, satellite)` di `timeline_aggregates`; tulis jika total > 0 dan **hapus baris `MONTHLY`** yang total barunya = `0`.
 5. **Perbarui ringkasan sistem secara monoton:**
    Perbarui `entry_type='SYSTEM'` di `metadata_registry` lintas **kedua satelit** (`N20` & `N21`) tanpa memundurkan rentang:
    - `min_date = min(existing_min_date, min(local_dates_with_data))`
@@ -66,7 +67,7 @@ Untuk setiap `local_date` dalam `local_dates`:
    - `data_updated_at = max(existing_data_updated_at, now_utc)`
 
 ### 3.3 Aturan `upsert_outside_counts` (NRT Poll Tumpang Tindih & NRT→SP)
-- **Aturan pemenang file untuk tanggal NRT yang sama:** Jika beberapa file poll NRT (`DAY_RANGE=2`) mencakup `source_acq_date_utc = D` yang sama, nilai absolut `outside_count` per `(D, satellite, confidence_raw)` diambil dari **deduplikasi event `OUTSIDE` per `detection_id`** (atau dari **file poll terbaru** menurut `fetched_at_utc` bila diproses per file unit secara berurutan).
+- **Aturan pemenang file untuk tanggal NRT yang sama (`RECOMMENDATION`):** Jika beberapa file poll NRT (`DAY_RANGE=2`) mencakup `source_acq_date_utc = D` yang sama, nilai absolut `outside_count` per `(D, satellite, confidence_raw)` diambil dari **file poll terbaru menurut `fetched_at_utc`** (selaras dengan pemrosesan unit file secara berurutan menurut `fetched_at_utc` menaik).
 - **Penggantian NRT→SP & *zero-row cleanup*:** Saat SP menggantikan NRT untuk `(satellite, source_acq_date_utc = D)`, `upsert_outside_counts` membaca baris existing di `daily_outside_counts` untuk `(D.year, D, satellite)`, menulis `outside_count > 0` dari file SP, dan **menghapus** kombinasi `(D, satellite, confidence_raw)` yang kini bernilai `0` agar nilai NRT lama tidak tertinggal.
 
 ---
@@ -81,7 +82,7 @@ Untuk setiap `local_date` dalam `local_dates`:
 
 ### 4.2 Prosedur A — Rebuild Agregat dari Cassandra (tanpa perubahan `boundary_version`)
 1. *(Opsional, wajib persetujuan eksplisit manusia per `STATUS §2.4`)*: `TRUNCATE` `daily_province_aggregates`, `timeline_aggregates`, dan `daily_frp_histogram`. Jika tanpa `TRUNCATE`, langkah 3.2 butir 3–4 otomatis menghapus baris nol yang tersisa.
-2. Kumpulkan seluruh `local_date` aktif dari `2023-01-01` hingga `max_date`.
+2. Kumpulkan **setiap tanggal kalender (`local_date`)** dari `2023-01-01` hingga `max_date` (termasuk tanggal yang mungkin kini kosong di detail agar *zero-row cleanup* tetap membersihkan sisa agregat lama).
 3. Jalankan `recompute_aggregates(satellite, all_local_dates)` untuk `N20` dan `N21` secara berurutan (per bulan agar `MONTHLY` hanya dihitung sekali per bulan).
 4. Jalankan **cek konsistensi** (§5).
 
@@ -92,7 +93,7 @@ Karena event `OUTSIDE` tidak disimpan di Cassandra (`CE-03`) dan `boundary_versi
    - **Tabel yang dipertahankan:** `metadata_registry` (diperbarui `boundary_version` baru) dan `ingest_runs` (riwayat audit tetap disimpan).
 2. **Perbarui state versi sebelum backfill:** Perbarui `boundary_version` di `data/state/versions.json` agar sesuai snapshot batas baru sehingga tahap `S1` tidak berhenti dengan `BOUNDARY_VERSION_CHANGED` (`ETL-09`).
 3. **Replay arsip backfill:** Jalankan pipeline mode `backfill --force` dari `data/firms/raw/` untuk seluruh rentang `2023-01-01 … today_utc - 2` (`N20` dan `N21`, membaca file `{DATE}_{N}d.csv` tanpa panggilan API FIRMS).
-4. **Replay file poll NRT terbaru (offline):** Untuk jendela `today_utc - 2 … today_utc` yang tidak dicakup `backfill`, replay file CSV yang sudah tersimpan di `data/firms/raw/{source_id}/poll/` secara offline (tanpa panggilan API FIRMS) sehingga hari NRT terbaru ikut terisi lengkap.
+4. **Replay file poll NRT terbaru (offline, permintaan antarmuka ke R1 / `A-P5`):** Karena `backfill` pada `03-etl-spec.md` hanya membaca `{DATE}_{N}d.csv` sampai `today_utc - 2`, jendela `today_utc - 2 … today_utc` direplay secara offline dari file CSV yang sudah tersimpan di `data/firms/raw/{source_id}/poll/` **dalam urutan `fetched_at_utc` menaik** (`03-etl-spec.md §10` untuk hasil deterministik, tanpa panggilan API FIRMS). Memerlukan subperintah/flag `replay-poll` pada CLI ETL (permintaan ke Role A untuk `A-P5`).
 5. Jalankan **cek konsistensi** (§5).
 
 ---
