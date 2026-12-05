@@ -29,14 +29,14 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **15 / 15 / 31** |
-| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **6 / 7 / 20** |
+| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **8 / 8 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **8 / 8 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **4 / 4 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 9 / 10 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **41 / 42 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 10 / 10 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **42 / 42 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G4.
-Menunggu persetujuan manusia: B-P3-003.
+Menunggu persetujuan manusia: tidak ada.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -119,7 +119,7 @@ Menunggu persetujuan manusia: B-P3-003.
 
 - [x] **B-P3-001** Access pattern matrix · R2 · bukti: docs/03-specs/database/02-access-patterns.md (2026-11-30), PR #36 (di-merge ke main, 294b07c) · disetujui: nayrarr & Lanang (R1), 2026-12-01 19.30 (dicatat atas pernyataan Lanang di sesi Claude Code, 2026-12-01)
 - [x] **B-P3-002** Model data logis & fisik + spesifikasi CQL · R2 · bukti: docs/03-specs/database/03-data-model.md, schema-v1.cql (cqlsh verified, 2026-12-04) · disetujui: Lanang (R1), 2026-12-04, sesi Claude Code; dicatat Lanang (R1); Lanang (R1) juga mengonfirmasi usulan upsert_outside_counts (writer API A-P3-002 §13)
-- [x] **B-P3-003** Strategi read model/agregat & rebuild · R2 · bukti: docs/03-specs/database/04-aggregates.md (2026-12-05) · disetujui: —
+- [x] **B-P3-003** Strategi read model/agregat & rebuild · R2 · bukti: docs/03-specs/database/04-aggregates.md (2026-12-05) · disetujui: Lanang (R1), 2026-12-05, sesi Claude Code; dicatat Lanang (R1)
 - [x] **B-P3-004** Rencana eksperimen Cassandra · R2 · bukti: docs/03-specs/database/05-experiment-plan.md (2026-12-01) · disetujui: Lanang (R1), 2026-12-01, sesi Claude Code
 
 ### P4 — Development Harness
