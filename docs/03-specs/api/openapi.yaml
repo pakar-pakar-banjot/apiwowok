@@ -5,7 +5,7 @@
 openapi: 3.1.0
 info:
   title: NusaFire API
-  version: 1.0.0
+  version: 1.0.1
   summary: API read-only deteksi hotspot VIIRS (NOAA-20/21) per provinsi Indonesia.
   description: |
     API read-only untuk dashboard NusaFire. Angka adalah **jumlah deteksi hotspot** (SEM-00), bukan jumlah
@@ -326,7 +326,7 @@ paths:
         `state` = `degraded` bila `consecutive_failures ≥ 3` (NFR-18). `freshness` dihitung API dari
         `latest_acq_datetime_utc` terhadap `server_time_utc`: `ok` ≤ 18 jam, `warning` > 18 jam, `stale` > 30 jam
         (NFR-13). Tanpa run sama sekali: `runs` kosong dan `freshness` = `unknown` (AC-14.2).
-      x-query: [Q-08]
+      x-query: [Q-08, Q-01]
       x-repository-method: get_pipeline_status
       parameters:
         - name: limit
