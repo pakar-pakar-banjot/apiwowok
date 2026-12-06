@@ -1,8 +1,8 @@
 # 03 — Spesifikasi ETL: Backfill & Incremental (A-P3-002)
 
 ```yaml
-spec_version: 1.0.0
-status: DRAF          # ETL-01…ETL-10 disetujui R1 (Lanang, 2026-11-30). PENDING: antarmuka writer (R2, §13, X-P3-901); G3
+spec_version: 1.2.0
+status: DRAF          # ETL-01…ETL-10 disetujui R1 (Lanang, 2026-11-30). Antarmuka writer §13 dikonfirmasi R2 (CR-05); replay poll §4 (CR-06), 2026-12-05; `veg_outside_count` di S6/S7/§13 (usul R3 Zita, skema PR #60) disetujui R1 (Lanang, 2026-12-06); G3
 owner: R1 (Lanang)
 consumers: R2 (writer, tabel run/cakupan), R3 (/pipeline/status, deploy), A-P5 (implementasi)
 ```
@@ -67,8 +67,8 @@ Satu **run** = satu file sumber (satu request `source_id × DATE × N`) yang mel
 | **S3 Validasi file** | File mentah + metadata request | File diterima | Header ≠ header terdaftar untuk produk itu (SP 15 / NRT 14 kolom, DQ-01), ada baris dengan `version` atau `satellite` yang tidak sesuai source ID (DQ-14/15) → run `FAILED` dengan kode itu. Tidak ada yang dimuat. File tetap di raw zone sebagai bukti |
 | **S4 Transformasi baris** | Baris teks + snapshot batas | Canonical event (fungsi referensi `build_event`, [02 §0](02-canonical-event-contract.md#0-artefak)) atau penolakan | Baris gagal → rejected store dengan **satu** reason code (urutan di §7). Itu bukan kegagalan run. Run `FAILED` hanya bila terjadi error program |
 | **S5 Dedup** | Event satu file | Satu event per `detection_id`: FRP tertinggi, lalu `bright_ti4` tertinggi, lalu baris pertama di file | — (dihitung sebagai `duplicate_rows` / `duplicate_conflicts`) |
-| **S6 Wilayah** | Event unik | INSIDE → daftar muat. OUTSIDE → hanya dihitung (CE-03), barisnya tetap di raw zone | — |
-| **S7 Muat** | Event INSIDE + jendela | Lewat writer R2, berurutan: (1) `upsert_events`; (2) `recompute_aggregates(satellite, local_date ∈ [DATE, DATE+N])`, yaitu tanggal lokal jendela + 1 hari (pergeseran lokal maksimum +1 hari, `VERIFIED` [02 §11a](02-canonical-event-contract.md#11a-edge-case)); (3) `upsert_coverage` per tanggal UTC jendela (ETL-10) | Error writer → run `FAILED` (`WRITER_ERROR`), checkpoint **tidak** maju. Tulisan yang sudah sebagian masuk tidak berbahaya: run berikutnya mengulang upsert dan menghitung ulang agregat |
+| **S6 Wilayah** | Event unik | INSIDE → daftar muat. OUTSIDE → hanya dihitung (CE-03), barisnya tetap di raw zone. Dua hitungan per `(source_acq_date_utc, satellite, confidence_raw)`: semua tipe (`outside_count`) dan vegetasi (`veg_outside_count`: `processing_level = 'SP'` dan `type = 0`; selalu 0 untuk NRT) | — |
+| **S7 Muat** | Event INSIDE + jendela | Lewat writer R2, berurutan: (1) `upsert_events`; (2) `recompute_aggregates(satellite, local_date ∈ [DATE, DATE+N])`, yaitu tanggal lokal jendela + 1 hari (pergeseran lokal maksimum +1 hari, `VERIFIED` [02 §11a](02-canonical-event-contract.md#11a-edge-case)); (3) `upsert_coverage` per tanggal UTC jendela (ETL-10); (4) `upsert_outside_counts` per tanggal UTC jendela, dari kedua hitungan OUTSIDE S6 file ini (`outside_count`, `veg_outside_count`; §13, CR-05) | Error writer → run `FAILED` (`WRITER_ERROR`), checkpoint **tidak** maju. Tulisan yang sudah sebagian masuk tidak berbahaya: run berikutnya mengulang upsert dan menghitung ulang agregat |
 | **S8 Catat** | Hasil S2–S7 (selalu dijalankan, juga saat gagal) | Run log lokal + `record_run` + `upsert_source_status` lewat writer. **Setelah itu baru** checkpoint maju (hanya bila `SUCCESS`/`NO_CHANGE`; `SKIPPED` dan `FAILED` tidak memajukannya) | Writer tidak bisa dihubungi → run tetap tercatat di JSONL lokal. Run itu tidak muncul di `/pipeline/status`, tetapi `last_success_at` tidak maju, sehingga status basi tetap benar (NFR-13) |
 
 ## 4. Mode backfill
@@ -93,6 +93,12 @@ Dijalankan manual (OQ-25 B): `backfill [--satellite N20|N21|all] [--from 2023-01
 **Retry fetch.** 4 percobaan dengan jeda 20/40/60 s (pola Fase 1: 629 request, semuanya HTTP 200). Setelah itu unit `FAILED`, backfill **lanjut ke unit berikutnya**, dan perintah keluar ≠ 0 bila ada unit gagal. Menjalankan ulang hanya mengulang unit yang gagal.
 
 **Snapshot `missing_data`.** Diperbarui sekali di awal setiap backfill ke `data/firms/missing_data.json`. Endpoint-nya internal dan tidak terdokumentasi (`UNKNOWN` stabilitasnya). Bila gagal, snapshot terakhir dipakai dengan `warning=MISSING_DATA_STALE`.
+
+**Replay poll offline (CR-06).** `replay-poll [--satellite N20|N21|all] [--from today_utc−2] [--to today_utc]`, dijalankan manual. Dipakai rebuild penuh ([04-aggregates §4.3](../database/04-aggregates.md) Prosedur B langkah 4) dan setelah `state/` hilang, untuk tanggal NRT yang belum dicakup `backfill` (`--to today_utc−2`).
+- **S1:** daftar file `raw/{source_id}/poll/{DATE}_{N}d_{fetched}.csv` milik sumber NRT satelit terpilih yang jendelanya `[DATE, DATE+N−1]` beririsan dengan `[from, to]`, diurutkan `fetched` naik (§10). **S2 dilewati:** tanpa jaringan, 0 transaksi, `FIRMS_MAP_KEY` tidak dibutuhkan.
+- **S3–S8** sama dengan backfill, satu run per file. ETL-04 (`NO_CHANGE`) tidak berlaku: setiap file diproses. Run tercatat `mode = backfill` (enum run log tetap) dengan `warnings` berisi `POLL_REPLAY`.
+- Memegang kunci backfill (ETL-01), sehingga poller melewatkan siklus selama replay. Tidak menulis `backfill_done.jsonl` dan tidak mengubah `incremental.json`.
+- Idempoten: replay berulang menghasilkan I-1…I-5 yang identik (§10).
 
 ## 5. Mode incremental (poller)
 
@@ -154,7 +160,7 @@ Aturan: raw zone **tidak pernah ditimpa atau dihapus** oleh pipeline. State ditu
 rows_read = events_loaded + outside_count + rejected_count + duplicate_rows
 ```
 
-Kode error run (bukan DQ): `HTTP_ERROR`, `FIRMS_ERROR`, `QUOTA_WAIT_TIMEOUT`, `WRITER_ERROR`, `BOUNDARY_VERSION_CHANGED`, `CONFIG_ERROR`, `ACCOUNTING_MISMATCH`, `INTERNAL_ERROR`. Peringatan (`warnings`, run tetap sukses): `GAP_EXCEEDS_WINDOW`, `BACKFILL_RUNNING`, `STALE_BACKFILL_LOCK`, `MISSING_DATA_STALE`.
+Kode error run (bukan DQ): `HTTP_ERROR`, `FIRMS_ERROR`, `QUOTA_WAIT_TIMEOUT`, `WRITER_ERROR`, `BOUNDARY_VERSION_CHANGED`, `CONFIG_ERROR`, `ACCOUNTING_MISMATCH`, `INTERNAL_ERROR`. Peringatan (`warnings`, run tetap sukses): `GAP_EXCEEDS_WINDOW`, `BACKFILL_RUNNING`, `STALE_BACKFILL_LOCK`, `MISSING_DATA_STALE`, `POLL_REPLAY` (§4, CR-06).
 
 ## 8. Run log
 
@@ -250,10 +256,10 @@ API FIRMS tidak pernah dipanggil dari test atau CI. Test memakai file raw zone/f
 
 | Penerima | Masukan |
 |---|---|
-| **R2: B-P3-001/002, B-P5-002** | Antarmuka writer yang dibutuhkan pipeline, semuanya idempoten: `upsert_events(events)`, `recompute_aggregates(satellite, local_dates)` (semua provinsi, nilai absolut), `upsert_coverage(records)` (kunci `(satellite, date_utc)`, status `COMPLETE`/`INCOMPLETE_DAY`/`OPEN`, mendukung Q-07), `record_run(run)` (kunci `run_id`, Q-08, bucket per bulan), `upsert_source_status(status)`. Bentuk field: §8 dan ETL-10. **Mohon konfirmasi atau usulan pengganti di B-P3-001** |
+| **R2: B-P3-001/002, B-P5-002** | Antarmuka writer yang dibutuhkan pipeline, semuanya idempoten: `upsert_events(events)`, `recompute_aggregates(satellite, local_dates)` (semua provinsi, nilai absolut), `upsert_coverage(records)` (kunci `(satellite, date_utc)`, status `COMPLETE`/`INCOMPLETE_DAY`/`OPEN`, mendukung Q-07), `record_run(run)` (kunci `run_id`, Q-08, bucket per bulan), `upsert_source_status(status)`, `upsert_outside_counts(records)` (kunci `(source_acq_date_utc, satellite, confidence_raw)`, nilai absolut `outside_count` (semua tipe) dan `veg_outside_count` (`processing_level = 'SP'` dan `type = 0`, selalu 0 untuk NRT; untuk filter `exclude_non_veg`) dari hitungan OUTSIDE S6 satu file; untuk setiap tanggal UTC di jendela file, kombinasi yang bernilai 0 dihapus, sehingga file yang diproses terakhir, urut `fetched_at_utc` naik, menentukan nilai; tidak pernah menjumlahkan `ingest_runs.outside_count`; aturan [04-aggregates §3.3](../database/04-aggregates.md)). Bentuk field: §8 dan ETL-10. **Dikonfirmasi R2** di B-P3-002 ([03-data-model §2.2](../database/03-data-model.md)) dan B-P3-003 (CR-05, 2026-12-05) |
 | **R3: C-P3-002, C-P4/P5 deploy** | `/pipeline/status` membaca status per source (§8). `degraded` = `consecutive_failures ≥ 3`. Ambang NFR-13 dari `latest_acq_datetime_utc`. Container poller dan backfill berbagi volume `DATA_DIR`. Variabel lingkungan §11 untuk `.env.example` |
 | **A-P5-002…** | Implementasi S1–S8. Test: setiap reason code (positif/negatif) dan urutan §7, invarian §7, rumus N (ETL-03, termasuk 48 jam dan > 5 hari), harness I-1…I-5 (§10), kunci backfill, redaksi MAP_KEY di `error_detail` |
-| **A-P7-003** | Rekonsiliasi = mengubah SP_END + menghapus NRT per `(satellite, source_acq_date_utc)` + memuat SP + menghitung ulang agregat. Butuh HD-27 |
+| **A-P7-003** | Rekonsiliasi = mengubah SP_END + menghapus NRT per `(satellite, source_acq_date_utc)` + memuat SP + menghitung ulang agregat + `upsert_outside_counts` dari file SP (CR-05). Butuh HD-27 |
 | **X-P3-901** | Spesifikasi ini masuk syarat G3 |
 
 ## 14. Asumsi dan hal terbuka
@@ -267,5 +273,5 @@ API FIRMS tidak pernah dipanggil dari test atau CI. Test memakai file raw zone/f
 | Waktu tulis writer per batch (NFR-11) | `UNKNOWN`, diukur B-P5-002/A-P5 |
 | Stabilitas endpoint `missing_data` | `UNKNOWN` (internal) |
 | Ambang kunci yatim 30 menit, ambang kuota 4.000, tunggu kuota maks 15 menit | `RECOMMENDATION` |
-| Antarmuka writer (§13) | `PENDING` konfirmasi R2 |
+| Antarmuka writer (§13) | Dikonfirmasi R2 (B-P3-002/003, CR-05) |
 | ETL-01…ETL-10 | `PENDING` persetujuan R1 |

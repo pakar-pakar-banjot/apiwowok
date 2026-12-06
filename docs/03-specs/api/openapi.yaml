@@ -5,7 +5,7 @@
 openapi: 3.1.0
 info:
   title: NusaFire API
-  version: 1.0.0
+  version: 1.0.2
   summary: API read-only deteksi hotspot VIIRS (NOAA-20/21) per provinsi Indonesia.
   description: |
     API read-only untuk dashboard NusaFire. Angka adalah **jumlah deteksi hotspot** (SEM-00), bukan jumlah
@@ -101,7 +101,8 @@ paths:
         `total_detections` = jumlah deteksi INSIDE (SEM-00). `outside_count` hanya untuk nasional
         (tanpa `province_code`); dengan `province_code` nilainya `null`. `outside_count` dihitung per
         **tanggal UTC** (`source_acq_date_utc`) dalam rentang `date_from`…`date_to`, karena deteksi OUTSIDE
-        tidak punya zona provinsi (lihat 01-api-notes §4).
+        tidak punya zona provinsi (lihat 01-api-notes §4). Dengan `exclude_non_veg=true`, `outside_count`
+        diambil dari `veg_outside_count` (SP, `type = 0`), sama seperti `total_detections`.
       x-query: [Q-02, Q-07]
       x-repository-method: get_summary
       parameters:
@@ -326,7 +327,7 @@ paths:
         `state` = `degraded` bila `consecutive_failures ≥ 3` (NFR-18). `freshness` dihitung API dari
         `latest_acq_datetime_utc` terhadap `server_time_utc`: `ok` ≤ 18 jam, `warning` > 18 jam, `stale` > 30 jam
         (NFR-13). Tanpa run sama sekali: `runs` kosong dan `freshness` = `unknown` (AC-14.2).
-      x-query: [Q-08]
+      x-query: [Q-08, Q-01]
       x-repository-method: get_pipeline_status
       parameters:
         - name: limit
@@ -623,7 +624,7 @@ components:
         active_provinces: { type: integer, minimum: 0, maximum: 38, description: Provinsi dengan ≥ 1 deteksi. }
         by_confidence: { $ref: "#/components/schemas/ByConfidence" }
         outside_count:
-          description: Deteksi OUTSIDE (FR-02), per tanggal UTC; `null` bila `province_code` diisi.
+          description: Deteksi OUTSIDE (FR-02), per tanggal UTC; `null` bila `province_code` diisi. Dengan `exclude_non_veg=true` hanya deteksi vegetasi (`veg_outside_count`).
           oneOf:
             - type: integer
               minimum: 0

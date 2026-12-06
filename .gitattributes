@@ -1,0 +1,6 @@
+# Line ending: semua file teks di-checkout dengan LF, termasuk di Git for Windows
+# (core.autocrlf=true). Skrip .sh ber-CRLF gagal dijalankan di container Linux.
+* text=auto eol=lf
+
+# CSV hasil generator (csv.writer menulis CRLF): byte dibiarkan apa adanya.
+*.csv -text

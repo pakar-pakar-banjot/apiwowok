@@ -68,10 +68,12 @@ Nama parameter URL **sama dengan parameter API** supaya tautan dapat dibagikan d
 3. URL berisi nilai tidak valid (tanggal rusak, kode provinsi tidak dikenal, dll.) → pakai default untuk nilai itu dan tampilkan notice di `SH-6`; tidak pernah layar kosong (AC-G6.3).
 4. **Drill-down provinsi:** memilih provinsi lewat dropdown **atau** mengklik baris `DB-5` mengisi `province_code`; ringkasan, linimasa, peta, dan histogram terfilter, baris provinsi tersorot di `DB-5` (FR-12, AC-12.1). Menghapus pilihan kembali ke nasional (AC-12.2). Tidak ada rute provinsi terpisah (AC-12.3).
 5. **Rentang peta (`DB-6r`)** dibatasi `meta.limits.detections_max_days` (7 hari lokal, NFR-08). Bila rentang filter lebih panjang, peta memakai **sub-rentang** (default: 7 hari terakhir di dalam rentang filter) yang dipilih pengguna di `DB-6r`; UI mencegah pilihan lebih dari batas dan menampilkan pesan (AC-03.3). `RECOMMENDATION` (O-UI-2).
-6. **Filter tipe non-vegetasi:** kontrol dinonaktifkan bila ada tanggal UTC dalam rentang yang melewati `sp_end_date` salah satu satelit terpilih (artinya memuat NRT), dengan keterangan "tidak berlaku untuk data NRT" (AC-10.3). API mengembalikan 422 `FILTER_NOT_APPLICABLE` bila tetap dikirim; UI tidak boleh mengirimnya.
+6. **Filter tipe non-vegetasi:** kontrol dinonaktifkan bila `date_to` > `sp_end_date` untuk salah satu satelit terpilih (artinya rentang memuat NRT), dengan keterangan "tidak berlaku untuk data NRT" (AC-10.3). Tidak perlu konversi tanggal lokal ke UTC: tanggal lokal D selalu mencakup tanggal UTC D−1 dan D di semua zona (WIB/WITA/WIT), sehingga tanggal UTC terakhir yang tercakup selalu `date_to`; API memeriksa `date_from` − 1 … `date_to` (01-api-notes §3). API mengembalikan 422 `FILTER_NOT_APPLICABLE` bila tetap dikirim; UI tidak boleh mengirimnya. (Koreksi R3, G-4.)
 7. **Filter satelit vs ketersediaan:** memilih NOAA-21 untuk rentang sebelum `meta.satellites[].available_from` (2023-03-01) menampilkan notice `SATELLITE_NOT_AVAILABLE`, bukan galat dan bukan angka 0 palsu (AC-09.3).
 8. Di halaman Perbandingan, filter satelit **tunggal** dan tidak ada "keduanya" (AC-07.2).
 9. Tampilan nasional: peta tidak memuat titik; tampil ajakan "Pilih provinsi untuk melihat titik deteksi hotspot." (O-UI-3).
+10. **Hanya parameter yang dikenal yang diteruskan ke API.** API menjawab 422 untuk nama parameter yang tidak dikenal (01-api-notes §3), sehingga semua panel akan galat. Parameter lain di URL yang dibagikan (mis. `utm_source`) diabaikan dan tidak dikirim. Ini melengkapi aturan 3. (Catatan R3.)
+11. **`date_from` dan `date_to` wajib di API (server tidak punya default).** UI selalu mengirim keduanya, memakai default SH-2a bila URL tidak memilikinya. Untuk sinkronisasi URL (FR-G6), pakai `filters` yang dikembalikan setiap respons agregat (API-01): isinya nilai yang benar-benar dipakai API, termasuk default. (Catatan R3.)
 
 ## 5. State panel dan pemberitahuan
 
@@ -84,6 +86,7 @@ Setiap panel punya empat state yang dapat dibedakan: **memuat**, **kosong**, **g
 | 5xx/timeout/`RATE_LIMITED`/`SERVICE_UNAVAILABLE` | Galat: `error.message`, `error.request_id`, tombol "Coba lagi" | AC-G8.3 |
 | `status = INCOMPLETE` (`count` null) | Arsir "data tidak lengkap", **bukan 0** | AC-G7.1, AC-05.3 |
 | `status = PARTIAL` | Ditandai "sebagian" | notice `PARTIAL_DAYS` |
+| `getProvince.rank` = `null` (provinsi terpilih punya 0 deteksi) | `DB-5` menampilkan "tidak masuk peringkat", bukan nomor atau 0 | DB-5; catatan R3 |
 | `processing_level` = `NRT` / `MIXED` | Ditandai "sementara" | notice `PROVISIONAL_NRT` |
 | `truncated = true` pada peta | Notice dengan `returned_count` dari `total_count` | AC-03.2 |
 | `notices[]` lain | Tampil di `SH-6` memakai `message` dari API | AC-09.3 |
@@ -94,7 +97,7 @@ Setiap panel punya empat state yang dapat dibedakan: **memuat**, **kosong**, **g
 - **Sumber status:** `freshness` per sumber dari `/api/v1/pipeline/status` (`ok` / `warning` / `stale` / `unknown`), dihitung **API** dari `latest_acq_datetime_utc` terhadap `server_time_utc` dengan ambang NFR-13 (peringatan > 18 jam, basi > 30 jam). **UI tidak menghitung ambang sendiri**; ambang tampil dari `thresholds` bila perlu.
 - **Tampilan (`SH-3`)** di setiap halaman: per satelit, waktu data terbaru dalam waktu lokal dan UTC, dan status (teks + ikon, bukan warna saja).
 - **Tidak ada klaim real-time.** Teks tetap di setiap tampilan kesegaran: "Bukan data real-time: biasanya 2–3 jam, kadang hingga ±9 jam setelah satelit melintas." (NFR-12, AC-20.3).
-- **Satelit vs sumber:** API memberi empat sumber (NOAA-20/21 × SP/NRT). Aturan memilih sumber yang diwakili per satelit di `SH-3` belum ada (O-UI-6, G-3). Halaman Status menampilkan keempatnya.
+- **Satelit vs sumber:** API memberi empat sumber (NOAA-20/21 × SP/NRT). Per satelit, `SH-3` menampilkan sumber dengan `latest_acq_datetime_utc` terbaru; bila keduanya null, tampil `unknown` ("belum ada data") (G-3, disetujui R3; keputusan final di O-UI-6). Halaman Status menampilkan keempatnya.
 - **Waktu pembaruan data** (`data_updated_at`) ditampilkan bersama disclaimer (FR-G2).
 
 ## 7. Tabel interaksi ke kebutuhan data
@@ -118,7 +121,7 @@ Kriteria penerimaan D-P3-001: setiap elemen data di wireframe ↔ field API yang
 | DB-2 | Provinsi dengan ≥1 deteksi | `getSummary` | idem (nasional saja) | `active_provinces` | FR-01; AC-01.1 |
 | DB-3 | Deteksi di luar provinsi | `getSummary` | idem (nasional saja) | `outside_count` (null bila `province_code` diisi → tampil "tidak berlaku untuk satu provinsi") | FR-02; AC-02.1, AC-02.2 |
 | DB-4 | Linimasa | `getTimeline` | idem + `granularity` | `granularity`, `scope`, `points[].period_start`, `points[].count`, `points[].status`, `points[].processing_level` | FR-01, FR-05, FR-G4, FR-G7; AC-01.2, AC-05.1…05.3, AC-G7.1 |
-| DB-5 | Peringkat provinsi | `getProvinceRanking`, `getProvince` | `date_from`, `date_to`, `satellite`, `confidence`, `exclude_non_veg`, `limit` | `items[].rank`, `items[].province_code`, `items[].province_name`, `items[].count`, `limit`, `truncated`, `provinces_with_detections`; `rank` (provinsi terpilih di luar Top-N) | FR-06, FR-12; AC-06.1…06.4, AC-12.1 |
+| DB-5 | Peringkat provinsi | `getProvinceRanking`, `getProvince` | `date_from`, `date_to`, `satellite`, `confidence`, `exclude_non_veg`, `limit` | `items[].rank`, `items[].province_code`, `items[].province_name`, `items[].count`, `limit`, `truncated`, `provinces_with_detections`; `rank` (provinsi terpilih di luar Top-N; kosong (null) bila 0 deteksi → "tidak masuk peringkat", lihat §5) | FR-06, FR-12; AC-06.1…06.4, AC-12.1 |
 | DB-6 | Peta titik | `getDetections` | `province_code` (wajib), `date_from`, `date_to`, `satellite`, `confidence`, `exclude_non_veg`, `limit` | `features[].id`, `features[].geometry.coordinates`, `province`, `boundary_version`, `limit` | FR-03; AC-03.1, AC-03.4, AC-03.5 |
 | DB-6n | Notice terpotong | `getDetections` | idem | `truncated`, `returned_count`, `total_count`, `ordering` | FR-03; AC-03.2, AC-03.5 |
 | DB-6r | Pemilih sub-rentang peta | `getMeta` | `date_from`, `date_to` (peta) | `limits.detections_max_days`, `limits.detections_default`, `limits.detections_max`; galat `DATE_RANGE_TOO_LONG` | FR-03; AC-03.3 |
@@ -158,19 +161,19 @@ Semua teks ini `RECOMMENDATION`. Teks final disclaimer adalah HD-25 (D-P6-005).
 - NASA FIRMS: teks diambil **persis** dari halaman Acknowledgments FIRMS. Teks itu belum disalin ke repo: `UNKNOWN` sampai dibaca dan ditempel dengan sumbernya.
 - BIG (batas wilayah): teks dan versi dari A-P5-009 dan `boundary_version`.
 
-## 9. Pertanyaan untuk R3 (Zita), dari pembacaan C-P3-002
+## 9. Pertanyaan untuk R3 (Zita), dari pembacaan C-P3-002, dan jawabannya (2026-12-03)
 
-| ID | Temuan | Usulan UI |
-|---|---|---|
-| G-1 | Kontrak 06 §D menyebut `/meta` memuat atribusi, tetapi skema `Meta` belum punya field atribusi. `01-api-notes.md` butir 5 sudah mencatatnya: field `attribution` ditambahkan (versi minor) setelah teks final ada (HD-25). | Sampai itu, atribusi teks statis di UI (§8); setelah field ada, UI membacanya dari `getMeta` |
-| G-2 | `freshness` (ok/warning/stale) hanya ada di `getPipelineStatus`, sedangkan `SH-3` ada di setiap halaman. `getMeta` hanya punya `latest_acq_datetime_utc`. | UI memanggil `getPipelineStatus?limit=1` di setiap halaman (satu panggilan ekstra), atau `getMeta` ikut memuat `freshness` |
-| G-3 | Kesegaran ada per **sumber** (4: NOAA-20/21 × SP/NRT), UI menampilkan per **satelit**. | Per satelit tampilkan sumber dengan `latest_acq_datetime_utc` terbaru; konfirmasi aturan ini |
-| G-4 | Menonaktifkan `SH-2e` mengandalkan `satellites[].sp_end_date` dan konversi tanggal lokal → UTC di UI. | Konfirmasi aturan, atau tambah penanda di `Summary` bahwa rentang memuat NRT |
-| G-5 | `outside_count` dihitung per **tanggal UTC**, filter UI per tanggal lokal. | `DB-3` diberi keterangan "dihitung per tanggal UTC"; konfirmasi teks |
-| G-6 | Waktu lokal titik dihitung UI dari `province.local_tz` (offset tetap). | Konfirmasi tidak ada penyimpangan offset (mis. data historis) |
-| G-7 | Label satelit "NOAA-20" dipetakan dari `meta.satellites[].name`. | Konfirmasi `name` siap tampil, bukan kode |
-| G-8 | `processing_level` `NRT`/`MIXED` = "sementara", `PARTIAL` = "sebagian". | Konfirmasi arti istilah untuk teks UI |
-| G-9 | Perbandingan periode memakai dua panggilan `getSummary` dan `getTimeline` per periode (SEM-10), tanpa endpoint baru. | Konfirmasi; `boundary_version` dari `getMeta` berlaku untuk kedua periode |
+| ID | Temuan | Usulan UI | Jawaban R3 |
+|---|---|---|---|
+| G-1 | Kontrak 06 §D menyebut `/meta` memuat atribusi, tetapi skema `Meta` belum punya field atribusi. `01-api-notes.md` butir 5 sudah mencatatnya: field `attribution` ditambahkan (versi minor) setelah teks final ada (HD-25). | Sampai itu, atribusi teks statis di UI (§8); setelah field ada, UI membacanya dari `getMeta` | Oke. Statis di UI dulu; dibaca dari `meta.attribution` (versi minor) setelah teks HD-25 final. |
+| G-2 | `freshness` (ok/warning/stale) hanya ada di `getPipelineStatus`, sedangkan `SH-3` ada di setiap halaman. `getMeta` hanya punya `latest_acq_datetime_utc`. | UI memanggil `getPipelineStatus?limit=1` di setiap halaman (satu panggilan ekstra), atau `getMeta` ikut memuat `freshness` | Pakai `getPipelineStatus?limit=1` di setiap halaman (`limit` minimal 1); kontrak tidak berubah. Sekitar satu panggilan per halaman, jauh di bawah batas 60/menit/IP. Ambang dan status dihitung API. Freshness per satelit di `meta.satellites[]` hanya bila terasa berat (CR, versi minor). |
+| G-3 | Kesegaran ada per **sumber** (4: NOAA-20/21 × SP/NRT), UI menampilkan per **satelit**. | Per satelit tampilkan sumber dengan `latest_acq_datetime_utc` terbaru; konfirmasi aturan ini | Setuju opsi (a): per satelit, sumber dengan `latest_acq_datetime_utc` terbaru; bila keduanya null → `unknown`. Opsi (b) akan selalu basi karena SP berhenti di `sp_end_date`. Halaman Status tetap menampilkan empat sumber. |
+| G-4 | Menonaktifkan `SH-2e` mengandalkan `satellites[].sp_end_date` dan konversi tanggal lokal → UTC di UI. | Konfirmasi aturan, atau tambah penanda di `Summary` bahwa rentang memuat NRT | Tanpa penanda tambahan di `Summary`. Aturan disederhanakan: nonaktif bila `date_to` > `sp_end_date` (lihat §4 aturan 6). |
+| G-5 | `outside_count` dihitung per **tanggal UTC**, filter UI per tanggal lokal. | `DB-3` diberi keterangan "dihitung per tanggal UTC"; konfirmasi teks | Benar; batas rentang bisa bergeser ≤ 1 hari. Teks "dihitung per tanggal UTC" disetujui. |
+| G-6 | Waktu lokal titik dihitung UI dari `province.local_tz` (offset tetap). | Konfirmasi tidak ada penyimpangan offset (mis. data historis) | Offset tetap (+7/+8/+9) aman: Indonesia tidak memakai DST dan data mulai 2023. |
+| G-7 | Label satelit "NOAA-20" dipetakan dari `meta.satellites[].name`. | Konfirmasi `name` siap tampil, bukan kode | Ya, `meta.satellites[].name` siap tampil ("NOAA-20", "NOAA-21"). |
+| G-8 | `processing_level` `NRT`/`MIXED` = "sementara"; `status` `PARTIAL` (di `points[]`) = "sebagian". | Konfirmasi arti istilah untuk teks UI | Arti benar dengan koreksi istilah: `processing_level` `NRT`/`MIXED` = "sementara" (MIXED: satu tanggal lokal memuat UTC SP dan NRT, mis. 2026-08-01); `status` `PARTIAL` di `points[]` = "sebagian" (hari berjalan); `status` `INCOMPLETE` = `count` null, diarsir, bukan 0. |
+| G-9 | Perbandingan periode memakai dua panggilan `getSummary` dan `getTimeline` per periode (SEM-10), tanpa endpoint baru. | Konfirmasi; `boundary_version` dari `getMeta` berlaku untuk kedua periode | Ya. Dua panggilan (`getSummary`, `getTimeline`) per periode tanpa endpoint baru; `boundary_version` dari `getMeta` berlaku untuk kedua periode. |
 
 ## 10. Keputusan terbuka untuk G3
 
@@ -186,7 +189,7 @@ Agen hanya menyusun opsi dan rekomendasi; keputusan di tangan tim (STATUS §2 bu
 | O-UI-6 | Aturan kesegaran per satelit di `SH-3` (G-3) | (a) sumber terbaru per satelit · (b) sumber terburuk per satelit | (a), keempat sumber tampil di halaman Status |
 | O-UI-7 | Periode B default di Perbandingan | (a) periode sebelumnya dengan panjang sama · (b) kosong sampai dipilih | (a) |
 | O-UI-8 | Tata letak layar kecil dan aksesibilitas (kontras, fokus keyboard) | Belum ada requirement di FR/NFR | Wireframe hanya desktop; tambahkan requirement lewat CR bila dibutuhkan |
-| O-UI-9 | Run di luar batas 100 (tidak ada paginasi di kontrak) | (a) cukup `limit` + filter `status`/`mode` · (b) minta paginasi lewat CR | (a) |
+| O-UI-9 | Run di luar batas 100 (tidak ada paginasi di kontrak) | (a) cukup `limit` + filter `status`/`mode` · (b) minta paginasi lewat CR | (a). **Diputuskan (a)** oleh Abigail (R4), dinyatakan langsung di chat tim 2026-12-05 dan dicatat di sesi Claude Code 2026-12-06 |
 
 ## 11. Traceability FR ↔ elemen
 

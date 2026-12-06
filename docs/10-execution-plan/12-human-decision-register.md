@@ -35,13 +35,13 @@ Tim menyetujui semua rekomendasi di bawah pada 2026-11-19 (D1). Keputusan disamp
 |---|---|---|---|---|
 | HD-12 | Default tampilan confidence (OQ-09) | R1 + R4 | Di A-P2-001 | **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G2, 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30):** semua kelas (`l`+`n`+`h`), filter confidence menonjol (KEP-01, SEM-04) |
 | HD-13 | Target angka NFR (latensi API, batas titik peta, ambang kesegaran) | R3 | Di C-P2-001 | **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G2, 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30):** enam butir [NFR §11](../02-requirements/02-non-functional-requirements.md#11-keputusan-yang-dibutuhkan-di-g2-hd-13) sesuai usulan: p95 per endpoint (§3), batas titik 2.000/5.000, rentang maks 7 hari, ambang 18/30 jam, keamanan minimum (§7), rate limit *Should* 60 req/menit/IP. Angka tetap `RECOMMENDATION` sampai dikalibrasi (C-P5, B-P5-007) |
-| HD-14 | Tooling frontend: TypeScript, library chart, alat E2E | R4 | TypeScript + Vitest + Playwright; library chart dipilih di ADR-001 | |
-| HD-15 | CI memakai GitHub Actions di repo privat (kuota menit) | R3 | Ya, dengan path filter | |
-| HD-17 | Mode akses Codex (CLI lokal di worktree vs cloud dengan akses repo) | Tim | CLI lokal di worktree, hanya-baca untuk review | |
-| HD-18 | Repo privat (NA-05) + branch protection `main` | Tim | Privat; PR wajib; 1 approval; CI hijau | |
-| HD-19 | Kanal komunikasi & standup (NA-06) | R4 | Standup asinkron harian (kemarin / hari ini / hambatan) di satu kanal | |
+| HD-14 | Tooling frontend: TypeScript, library chart, alat E2E | R4 | TypeScript + Vitest + Playwright; library chart dipilih di ADR-001 || **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G3, 2026-12-05, grup WA tim; disampaikan Lanang di sesi Claude Code (2026-12-05):** TypeScript + Vitest + Playwright; library grafik **Recharts** (dibandingkan dengan Chart.js, ECharts, Nivo, visx, uPlot di sesi yang sama). Belum tercatat di ADR-001; pencatatan oleh R3. Zita (R3) mengikuti pilihan Abigail; Recharts ditambahkan ke ADR-001 oleh R3 |
+| HD-15 | CI memakai GitHub Actions di repo privat (kuota menit) | R3 | Ya, dengan path filter || **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G3, 2026-12-05, grup WA tim; disampaikan Lanang di sesi Claude Code (2026-12-05):** ya, GitHub Actions dengan path filter |
+| HD-17 | Mode akses Codex (CLI lokal di worktree vs cloud dengan akses repo) | Tim | CLI lokal di worktree, hanya-baca untuk review || **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G3, 2026-12-05, grup WA tim; disampaikan Lanang di sesi Claude Code (2026-12-05):** CLI lokal di worktree, hanya-baca untuk review |
+| HD-18 | Repo privat (NA-05) + branch protection `main` | Tim | Privat; PR wajib; 1 approval; CI hijau || **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G3, 2026-12-05, grup WA tim; disampaikan Lanang di sesi Claude Code (2026-12-05):** privat; PR wajib; 1 approval; CI hijau |
+| HD-19 | Kanal komunikasi & standup (NA-06) | R4 | Standup asinkron harian (kemarin / hari ini / hambatan) di satu kanal || **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G3, 2026-12-05, grup WA tim; disampaikan Lanang di sesi Claude Code (2026-12-05):** standup asinkron harian (kemarin / hari ini / hambatan) di satu kanal |
 | HD-20 | Urutan descoping (dikunci di D-P2-003) | R4 | Should Fase 7 → Should Fase 6 → kab/kota → B-P4-002 | **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G2, 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30):** urutan potong 1–4 sesuai [MVP lock §3](../02-requirements/03-mvp-lock.md#3-urutan-descoping-recommendation): B-P4-002 → Should Fase 6 (C-P6-010, D-P6-008) → B-P7-003 → A-P7-003; MVP = 27 FR Must + 5 FR Should |
-| HD-21 | *Grid assignment* / query viewport peta | R2 | Tidak di MVP; peta per provinsi + tanggal (C-11) | |
+| HD-21 | *Grid assignment* / query viewport peta | R2 | Tidak di MVP; peta per provinsi + tanggal (C-11) || **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G3, 2026-12-05, grup WA tim; disampaikan Lanang di sesi Claude Code (2026-12-05):** tidak di MVP; peta per provinsi + tanggal (C-11) |
 
 ## Diputuskan di G2 (2026-11-29)
 
@@ -58,11 +58,21 @@ Keputusan Fase 2 yang belum punya ID HD (KEP-xx dari [semantik data §3](../03-s
 | HD-35 | Prioritas filter tipe non-vegetasi (FR-10) | Q-5 | (b) *Should* |
 | HD-36 | Mode backfill dipetakan ke fitur #12 (FR-21) | Q-6 | (a) setuju, tanpa CR charter |
 
+## Diputuskan di G3 (2026-12-05)
+
+Keputusan isi spesifikasi Fase 3 ([indeks & laporan konsistensi X-P3-901](../03-specs/README.md)). Tim 4/4 (Lanang, Abi Funn, Zita, Abigail) menyetujui **semua usulan** yang dikirim di grup WA tim, 2026-12-05; disampaikan Lanang di sesi Claude Code (2026-12-05). Persetujuan ini mencakup isi kontrak B–E dan dokumen Fase 3. **Koreksi 2026-12-06:** persetujuan Zita (R3) atas skema (A4) bersyarat: tambah kolom `veg_outside_count` di `daily_outside_counts`. Syarat itu terpenuhi lewat CR-09 (PR #60, 2026-12-06). **GATE-G3 disetujui** setelah 0 ketidakcocokan terbuka (CR-05…CR-09), 2026-12-06.
+
+| ID | Keputusan | Asal | Diputuskan |
+|---|---|---|---|
+| HD-37 | Skema & strategi partisi Cassandra (STATUS §2 butir 4) | B-P3-001/002/003 | `schema-v1.cql` 10 tabel (8 untuk Q-01…Q-08, 2 internal ETL); partisi detail `(province_code, local_date)` tanpa bucketing; agregat harian & histogram `(local_month)`; timeline `(scope_key, granularity)`; run `(run_month)`; tanpa TTL; agregat absolut dihitung ulang + rebuild Prosedur A/B ([04-aggregates](../03-specs/database/04-aggregates.md)); ditambah `veg_outside_count` di `daily_outside_counts` (syarat Zita, CR-09, PR #60, 2026-12-06) |
+| HD-38 | ADR-001 (versi stack) dan ADR-002 (paritas lokal–cloud) | C-P3-001 | Diterima seperti usulan: Python 3.13, Node 24 LTS, Cassandra 5.0.9, `cassandra-driver` 3.30.1, React 19 + Vite 8, Leaflet; image sama lokal/cloud, satu compose + override cloud, konfigurasi lewat environment, profil memori dev 1G/2g dan aplikasi 2G/4g, anggota tanpa Compose memakai mock lalu API dev (OQ-27 opsi C) |
+| HD-39 | Keputusan UI terbuka G3 ([ui-spec §10](../03-specs/ui/01-ui-spec.md)) | D-P3-001 | O-UI-1 (a) 3 rute; O-UI-2 (a) sub-rentang peta, default 7 hari terakhir; O-UI-3 (a) tampilan nasional tanpa titik + ajakan memilih provinsi; O-UI-6 (a) kesegaran per satelit dari sumber terbaru; O-UI-7 (a) periode B = periode sebelumnya dengan panjang sama. Ditunda: O-UI-4 (HD-25, D-P6-005), O-UI-5 (sebelum publikasi), O-UI-8 (CR bila dibutuhkan). O-UI-9 (a) `limit` + filter, tanpa paginasi: diputuskan Abigail (R4), chat tim 2026-12-05 (PR #59) |
+
 ## Dibutuhkan ≤ D12 (2026-11-30)
 
 | ID | Keputusan | Rekomendasi | Diputuskan |
 |---|---|---|---|
-| HD-16 | Penyedia cloud, anggaran, cara Cassandra & poller berjalan, kontrol keamanan minimum (OQ-23–OQ-26) | Di ADR-003/004 (C-P3-003); VM tunggal self-managed, Cassandra di jaringan privat | |
+| HD-16 | Penyedia cloud, anggaran, cara Cassandra & poller berjalan, kontrol keamanan minimum (OQ-23–OQ-26) | Di ADR-003/004 (C-P3-003); VM tunggal self-managed, Cassandra di jaringan privat || **tim 4/4 (Lanang, Abi Funn, Zita, Abigail), G3, 2026-12-05, grup WA tim; disampaikan Lanang di sesi Claude Code (2026-12-05):** usulan ADR-003 dan ADR-004 diterima: opsi A, satu VM self-managed Azure for Students `Standard_B2as_v2` (Southeast Asia, ±$24,66 per 10 hari dari kredit, harga `VERIFIED` 2026-11-30), Cassandra 5.0.9 single-node di jaringan Docker privat, poller di VM, backfill dari salinan raw zone; kontrol keamanan minimum SEC-01…SEC-17. Diputuskan D17, melewati tenggat D12 |
 
 ## Di Fase 7–8
 

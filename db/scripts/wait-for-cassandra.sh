@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CASSANDRA_CONTAINER="${CASSANDRA_CONTAINER:-nusafire-cassandra-dev}"
+CASSANDRA_CONTAINER="${CASSANDRA_CONTAINER:-nusafire-cassandra-1}"
 TIMEOUT_SECONDS="${TIMEOUT_SECONDS:-180}"
 POLL_INTERVAL="${POLL_INTERVAL:-5}"
 
