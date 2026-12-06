@@ -32,10 +32,10 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **8 / 8 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **8 / 8 / 23** |
-| Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 0 / 0 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **4 / 4 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 10 / 10 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **42 / 42 / 110** |
+| Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **43 / 43 / 110** |
 
-Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G4.
+Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
 Menunggu persetujuan manusia: tidak ada.
 <!-- progress:summary:end -->
 
@@ -44,7 +44,7 @@ Menunggu persetujuan manusia: tidak ada.
 - [x] **GATE-EP** Persetujuan rencana eksekusi (dokumen ini) + penetapan anggota/peran · bukti: rencana `docs/10-execution-plan/` + keputusan [12](12-human-decision-register.md), 2026-11-19 · disetujui: tim (semua rekomendasi HD-01–07, HD-22–24), 2026-11-19, disampaikan di sesi Claude Code; dicatat di STATUS.md §8
 - [x] **GATE-G1** G1 — dataset, periode (OQ-05), batas provinsi (OQ-07), aturan NRT/SP, aturan DQ · bukti: paket G1 docs/01-dataset/07-dataset-recommendation.md; keputusan di 12 (HD-08…HD-11) + STATUS §3/§8; CR-03 diterapkan · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-11-22; suara Zita & Abigail disampaikan Lanang di sesi Claude Code
 - [x] **GATE-G2** G2 — requirements, NFR, semantik data, MVP terkunci · bukti: paket G2 = D-P2-001…003, C-P2-001, A-P2-001, B-P2-001 (semua ✅); keputusan di 12 (HD-12, HD-13, HD-20, HD-29…HD-36) + STATUS §1/§6/§8 (X-P2-901) · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-11-29 15.00 WIB; disampaikan Lanang di sesi Claude Code (2026-11-30)
-- [ ] **GATE-G3** G3 — kontrak canonical event, access patterns, model data, OpenAPI, UI spec, ADR · bukti: — · disetujui: —
+- [x] **GATE-G3** G3 — kontrak canonical event, access patterns, model data, OpenAPI, UI spec, ADR · bukti: paket G3 = A-P3-001/002, B-P3-001/002/003, C-P3-001/002, D-P3-001 (semua ✅); laporan konsistensi X-P3-901 ([03-specs/README](../03-specs/README.md) §2): 0 ketidakcocokan terbuka setelah CR-05, CR-06, CR-08 (PR #57), CR-07 (PR #58, #59) dan CR-09 `veg_outside_count` (PR #60); keputusan G3 di 12 (HD-14…19, HD-21, HD-37…39) + STATUS §1/§3/§6/§8 · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-12-05, grup WA tim; persetujuan skema Zita bersyarat `veg_outside_count`, syarat terpenuhi PR #60 2026-12-06 (review APPROVED Zita); disampaikan Lanang di sesi Claude Code
 - [x] **GATE-G4** G4 — harness: repo, AGENTS.md, Compose, CI hijau · bukti: paket G4 = A-P4-001/002, B-P4-001, C-P4-001/004/005, D-P4-001/002/003 (semua ✅); uji fresh clone X-P4-901 dari `main` `7816ac7` (2026-12-03) setelah PR #52 (LF) dan #53 (satu compose dev); AGENTS.md lengkap (D-P4-003 ✅); CI `main` hijau; patch cross-spawn 7.1.2 ikut di PR #54 atas permintaan Lanang (review Abigail, R4, pemilik web/) + STATUS §1/§6/§8 · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-12-03 23.28 WIB; disampaikan Lanang di sesi Claude Code
 - [ ] **GATE-G5** G5 — ETL dua mode + Cassandra berisi data nyata, test DB & ETL lulus · bukti: — · disetujui: —
 - [ ] **GATE-G6** G6 — API + dashboard berjalan di data nyata secara lokal (integrasi lokal pertama) · bukti: — · disetujui: —
@@ -255,7 +255,7 @@ Menunggu persetujuan manusia: tidak ada.
 
 ### P3 — Architecture & Technical Specs
 
-- [ ] **X-P3-901** Paket G3 + cek konsistensi lintas kontrak · Koordinator (R2) · bukti: belum selesai (2026-12-05, branch `x/X-P3-901-g3-gate-package`, dikerjakan agen Claude Code atas izin Abi Funn bersama Lanang): laporan docs/03-specs/README.md §2: canonical→CQL 30/30 field, OpenAPI 158 field bersumber, UI 29 baris → 0 field tak dikenal, enum sama, tanpa ALLOW FILTERING/counter, validate_openapi ERRORS: 0, validate_samples PASS; **4 ketidakcocokan terbuka** K-1…K-4 → CR-05…CR-08 (Diusulkan). Keputusan G3 tim 4/4 2026-12-05 dicatat di 12 (HD-14…19, HD-21, HD-37…39) + STATUS. Kriteria "0 ketidakcocokan terbuka" belum terpenuhi · disetujui: —
+- [x] **X-P3-901** Paket G3 + cek konsistensi lintas kontrak · Koordinator (R2) · bukti: dikerjakan agen Claude Code atas izin Abi Funn bersama Lanang (2026-12-05/06): laporan docs/03-specs/README.md §2: canonical→CQL 30/30 field, OpenAPI 158 field bersumber, UI 29 baris → 0 field tak dikenal, enum sama, tanpa ALLOW FILTERING/counter; K-1…K-5 → CR-05…CR-09 semua diterapkan (PR #57, #58, #59, #60) → **0 ketidakcocokan terbuka**; cek ulang 2026-12-06 dari `main` `544e3e2`: `validate_openapi` ERRORS: 0, `validate_samples` RESULT: PASS, `veg_outside_count` dengan definisi sama (SP, `type = 0`) di skema, model data, agregat, ETL 1.2.0, OpenAPI 1.0.2. Keputusan G3 tim 4/4 2026-12-05 dicatat di 12 (HD-14…19, HD-21, HD-37…39) + STATUS · disetujui: tim 4/4 (Lanang, Abi Funn, Zita, Abigail), 2026-12-05 bersama keputusan G3, syarat Zita terpenuhi 2026-12-06; disampaikan Lanang di sesi Claude Code
 
 ### P4 — Development Harness
 
