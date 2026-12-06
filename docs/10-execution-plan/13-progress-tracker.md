@@ -30,13 +30,13 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **15 / 15 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
-| Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 0 / 0 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **8 / 8 / 25** |
+| Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 0 / 1 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **8 / 9 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **8 / 8 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 0 / 0 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **43 / 43 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 0 / 1 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **43 / 44 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
-Menunggu persetujuan manusia: tidak ada.
+Menunggu persetujuan manusia: C-P6-001.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -172,7 +172,7 @@ Menunggu persetujuan manusia: tidak ada.
 
 ### P6 — Backend & Frontend Implementation
 
-- [ ] **C-P6-001** Skeleton FastAPI (config, health, logging, error, CORS) · R3 · bukti: — · disetujui: —
+- [x] **C-P6-001** Skeleton FastAPI (config, health, logging, error, CORS) · R3 · bukti: branch `c/C-P6-001-fastapi-skeleton`, 2026-12-01, dimulai sebelum G3/G4 atas izin Zita (R3) 2026-12-01 di sesi Claude Code: `api/` FastAPI 0.165.0 + uvicorn 0.55.0 + cassandra-driver 3.30.1 (ADR-001, uv.lock), config env (CORS `*` ditolak), `/health`, `/ready` (probe Cassandra), skema error kontrak untuk 404/405/422/500/503 tanpa detail internal, header X-Request-ID, access log tanpa query string, Dockerfile non-root. `uv run --locked pytest` → 28 passed (contract test terhadap openapi.yaml). Uji container `python:3.13.14-slim` + cassandra 5.0.9: /health 200, /ready 200 → 503 saat Cassandra stop → 200 lagi setelah 22 s. Temuan: di Windows + Python 3.13 cassandra-driver tidak bisa koneksi (DependencyException), API wajib jalan di container Linux · disetujui: —
 - [ ] **C-P6-002** Interface repository + fake dari contoh kontrak · R3 · bukti: — · disetujui: —
 - [ ] **C-P6-003** Endpoint ringkasan + timeline · R3 · bukti: — · disetujui: —
 - [ ] **C-P6-004** Endpoint ranking + detail provinsi · R3 · bukti: — · disetujui: —
