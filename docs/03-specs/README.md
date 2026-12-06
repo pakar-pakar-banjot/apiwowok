@@ -9,13 +9,13 @@
 | Kontrak / dokumen | Pemilik | Artefak | Versi | Tugas |
 |---|---|---|---|---|
 | B. ETL → Cassandra (canonical event) | R1 (Lanang) | [data/02-canonical-event-contract.md](data/02-canonical-event-contract.md) + [samples/](data/samples/) | 1.0.0 | A-P3-001 |
-| Spesifikasi ETL dua mode | R1 (Lanang) | [data/03-etl-spec.md](data/03-etl-spec.md) | 1.0.0 | A-P3-002 |
+| Spesifikasi ETL dua mode | R1 (Lanang) | [data/03-etl-spec.md](data/03-etl-spec.md) | 1.2.0 | A-P3-002 |
 | Semantik data (SEM-xx) | R1 (Lanang) | [data/01-data-semantics.md](data/01-data-semantics.md) | — | A-P2-001 (G2) |
-| C. Cassandra → Backend: access patterns | R2 (Abi Funn) | [database/02-access-patterns.md](database/02-access-patterns.md) | 1.0.0 | B-P3-001 |
+| C. Cassandra → Backend: access patterns | R2 (Abi Funn) | [database/02-access-patterns.md](database/02-access-patterns.md) | 1.0.1 | B-P3-001 |
 | C. Model data + skema CQL | R2 (Abi Funn) | [database/03-data-model.md](database/03-data-model.md), [database/schema-v1.cql](database/schema-v1.cql) | 1.0.0 | B-P3-002 |
 | C. Strategi agregat & rebuild | R2 (Abi Funn) | [database/04-aggregates.md](database/04-aggregates.md) | 1.0.0 | B-P3-003 |
 | Rencana eksperimen Cassandra | R2 (Abi Funn) | [database/05-experiment-plan.md](database/05-experiment-plan.md) | — | B-P3-004 |
-| D. Backend → Frontend (OpenAPI) | R3 (Zita) | [api/openapi.yaml](api/openapi.yaml), [api/01-api-notes.md](api/01-api-notes.md) | 1.0.0 | C-P3-002 |
+| D. Backend → Frontend (OpenAPI) | R3 (Zita) | [api/openapi.yaml](api/openapi.yaml), [api/01-api-notes.md](api/01-api-notes.md) | 1.0.2 | C-P3-002 |
 | Arsitektur + ADR-001/002 | R3 (Zita) | [architecture/01-architecture.md](architecture/01-architecture.md), [adr/](architecture/adr/) | — | C-P3-001 |
 | ADR-003/004 (deployment, keamanan) | R3 (Zita) | [adr/ADR-003-deployment.md](architecture/adr/ADR-003-deployment.md), [adr/ADR-004-security.md](architecture/adr/ADR-004-security.md) | — | C-P3-003 |
 | E. Frontend → User (UI spec) | R4 (Abigail) | [ui/01-ui-spec.md](ui/01-ui-spec.md) + [wireframes/](ui/wireframes/) | — | D-P3-001 |
