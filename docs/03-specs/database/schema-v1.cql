@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS daily_outside_counts (
   satellite text,
   confidence_raw text,
   outside_count int,
+  veg_outside_count int,
   updated_at_utc timestamp,
   PRIMARY KEY ((acq_year), source_acq_date_utc, satellite, confidence_raw)
 ) WITH CLUSTERING ORDER BY (source_acq_date_utc ASC, satellite ASC, confidence_raw ASC)
