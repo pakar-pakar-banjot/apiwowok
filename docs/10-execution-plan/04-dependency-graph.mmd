@@ -45,8 +45,8 @@ flowchart LR
     C_P3_002["C-P3-002 ✅<br/>Kontrak API v1 (OpenAPI)"]:::rC
     C_P3_003["C-P3-003 ✅<br/>ADR deployment & keamanan (OQ-24–OQ-26"]:::rC
     B_P3_004["B-P3-004 ✅<br/>Rencana eksperimen Cassandra"]:::rB
-    X_P3_901["X-P3-901 🔧<br/>Paket G3 + cek konsistensi lintas kont"]:::rB
-    GATE_G3{{"GATE-G3 ⛔"}}:::gate
+    X_P3_901["X-P3-901 ✅<br/>Paket G3 + cek konsistensi lintas kont"]:::rB
+    GATE_G3{{"GATE-G3 ✅"}}:::gate
   end
   subgraph P4["P4 Development Harness"]
     direction TB
@@ -65,17 +65,17 @@ flowchart LR
   end
   subgraph P5["P5 ETL & Cassandra Implementation"]
     direction TB
-    A_P5_001["A-P5-001 ⛔<br/>Source adapter + extractor FIRMS (kuot"]:::rA
-    A_P5_002["A-P5-002 ⛔<br/>Parsing & validasi + rejected records"]:::rA
+    A_P5_001["A-P5-001 ▶<br/>Source adapter + extractor FIRMS (kuot"]:::rA
+    A_P5_002["A-P5-002 ▶<br/>Parsing & validasi + rejected records"]:::rA
     A_P5_003["A-P5-003 ⛔<br/>Normalisasi waktu & atribut"]:::rA
-    A_P5_004["A-P5-004 ⛔<br/>Pengayaan spasial (provinsi, status lu"]:::rA
+    A_P5_004["A-P5-004 ▶<br/>Pengayaan spasial (provinsi, status lu"]:::rA
     A_P5_005["A-P5-005 ⛔<br/>Deduplikasi & identitas deteksi"]:::rA
     A_P5_006["A-P5-006 ⛔<br/>Mode backfill (checkpoint, resume, run"]:::rA
     A_P5_007["A-P5-007 ⛔<br/>Mode incremental NRT (polling)"]:::rA
     A_P5_008["A-P5-008 ⛔<br/>Test ETL + harness idempotensi"]:::rA
     A_P5_009["A-P5-009 ⛔<br/>Publikasi batas provinsi tersederhanak"]:::rA
     A_P5_010["A-P5-010 ⛔<br/>Dokumentasi pipeline"]:::rA
-    B_P5_001["B-P5-001 ⛔<br/>Implementasi skema CQL v1 + migrasi"]:::rB
+    B_P5_001["B-P5-001 ▶<br/>Implementasi skema CQL v1 + migrasi"]:::rB
     B_P5_002["B-P5-002 ⛔<br/>Writer adapter Cassandra (idempoten)"]:::rB
     B_P5_003["B-P5-003 ⛔<br/>Builder read model/agregat"]:::rB
     B_P5_004["B-P5-004 ⛔<br/>Tabel run log & checkpoint + writer"]:::rB
@@ -87,7 +87,7 @@ flowchart LR
   end
   subgraph P6["P6 Backend & Frontend Implementation"]
     direction TB
-    C_P6_001["C-P6-001 ⛔<br/>Skeleton FastAPI (config, health, logg"]:::rC
+    C_P6_001["C-P6-001 ▶<br/>Skeleton FastAPI (config, health, logg"]:::rC
     C_P6_002["C-P6-002 ⛔<br/>Interface repository + fake dari conto"]:::rC
     C_P6_003["C-P6-003 ⛔<br/>Endpoint ringkasan + timeline"]:::rC
     C_P6_004["C-P6-004 ⛔<br/>Endpoint ranking + detail provinsi"]:::rC
@@ -97,7 +97,7 @@ flowchart LR
     C_P6_008["C-P6-008 ⛔<br/>Test API (unit, kontrak, integrasi)"]:::rC
     C_P6_009["C-P6-009 ⛔<br/>Dokumentasi API"]:::rC
     C_P6_010["C-P6-010 ⛔<br/>Endpoint distribusi FRP (Should)"]:::rC
-    D_P6_001["D-P6-001 ⛔<br/>Layout, routing, state filter, klien A"]:::rD
+    D_P6_001["D-P6-001 ▶<br/>Layout, routing, state filter, klien A"]:::rD
     D_P6_002["D-P6-002 ⛔<br/>Kartu KPI + timeline"]:::rD
     D_P6_003["D-P6-003 ⛔<br/>Ranking + drill-down provinsi"]:::rD
     D_P6_004["D-P6-004 ⛔<br/>Peta Leaflet (titik, batas, popup, not"]:::rD

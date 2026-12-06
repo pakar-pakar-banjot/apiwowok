@@ -26,7 +26,7 @@ Keputusan tim atas isi dokumen di atas (2026-12-05) dicatat di [12-human-decisio
 
 Basis: `main` `91480e2` (setelah PR #55, B-P3-003). Kriteria penerimaan: **0 ketidakcocokan terbuka saat G3 disetujui**.
 
-**Hasil: 4 ketidakcocokan terbuka (K-1…K-4, §2.4).** Pembaruan 2026-12-05: K-1, K-2, K-4 tertutup (CR-05, CR-06, CR-08 diterapkan); **K-3 masih terbuka** (CR-07). Tidak ada ketidakcocokan nama atau tipe field. Keempatnya adalah antarmuka yang belum ditulis di dokumen pemiliknya, koreksi review yang belum masuk, dan jejak Q-xx yang kurang. Baris `GATE-G3` baru boleh diisi setelah keempatnya tertutup.
+**Hasil akhir (2026-12-06): 0 ketidakcocokan terbuka.** Pemeriksaan pertama (2026-12-05) menemukan K-1…K-4; persetujuan bersyarat Zita atas skema menambah K-5. Semuanya tertutup lewat CR-05…CR-09. Tidak ada ketidakcocokan nama atau tipe field.
 
 ### 2.1 Cara memeriksa
 
@@ -103,8 +103,9 @@ Field non-canonical:
 |---|---|---|---|---|
 | ~~K-1~~ **tertutup** | Antarmuka writer. [ETL §13](data/03-etl-spec.md#13-source-adapter-oq-28-dan-masukan-untuk-tugas-lain) mencantumkan 5 metode writer dan masih meminta konfirmasi R2; header ETL masih `PENDING: antarmuka writer`. [03-data-model §2.2](database/03-data-model.md) dan [04-aggregates §3.3](database/04-aggregates.md) memakai metode ke-6 `upsert_outside_counts(records)`, yang sudah dikonfirmasi R1 (catatan `disetujui:` B-P3-002, 2026-12-04) tetapi belum tertulis di ETL. | R1 (Lanang), `docs/03-specs/data/` | Patch ETL §13: tambah `upsert_outside_counts` (kunci `(source_acq_date_utc, satellite, confidence_raw)`, nilai absolut, aturan §3.3 B-P3-003) dan tandai antarmuka writer dikonfirmasi R2 | [CR-05](../change-requests/CR-05.md) |
 | ~~K-2~~ **tertutup** | Replay poll offline. [04-aggregates §4.3](database/04-aggregates.md) langkah 4 butuh subperintah/flag `replay-poll` (replay `raw/{source_id}/poll/` urut `fetched_at_utc` naik, tanpa API). [ETL §4](data/03-etl-spec.md) hanya punya `backfill` yang membaca `{DATE}_{N}d.csv`. | R1 (Lanang), `docs/03-specs/data/` | Tambah mode replay poll di ETL (§4/§10), atau R2 mengganti langkah 4 dengan alat yang sudah ada | [CR-06](../change-requests/CR-06.md) |
-| **K-3** | Koreksi review R3 atas UI spec belum masuk. Catatan `disetujui:` D-P3-001 (2026-12-03): koreksi G-4 (rumus `exclude_non_veg`: nonaktif bila `date_to` > `sp_end_date`), G-8 (istilah `PARTIAL`/`INCOMPLETE`), dan 3 catatan perilaku "masuk PR berikutnya". `ui/01-ui-spec.md` terakhir berubah 2026-12-01, dan §9 masih mencantumkan G-1…G-9 sebagai pertanyaan terbuka. | R4 (Abigail), `docs/03-specs/ui/` | PR D-P3-001 lanjutan: terapkan G-4, G-8, 3 catatan perilaku, dan tulis jawaban R3 untuk G-1…G-9 | [CR-07](../change-requests/CR-07.md) |
+| ~~K-3~~ **tertutup** (PR #58, #59; R3 setuju 2026-12-06) | Koreksi review R3 atas UI spec belum masuk. Catatan `disetujui:` D-P3-001 (2026-12-03): koreksi G-4 (rumus `exclude_non_veg`: nonaktif bila `date_to` > `sp_end_date`), G-8 (istilah `PARTIAL`/`INCOMPLETE`), dan 3 catatan perilaku "masuk PR berikutnya". `ui/01-ui-spec.md` terakhir berubah 2026-12-01, dan §9 masih mencantumkan G-1…G-9 sebagai pertanyaan terbuka. | R4 (Abigail), `docs/03-specs/ui/` | PR D-P3-001 lanjutan: terapkan G-4, G-8, 3 catatan perilaku, dan tulis jawaban R3 untuk G-1…G-9 | [CR-07](../change-requests/CR-07.md) |
 | ~~K-4~~ **tertutup** | Jejak Q-xx `/pipeline/status`. `PipelineStatus.sources[]` dibaca dari `metadata_registry` (tabel Q-01, [03-data-model §1](database/03-data-model.md)), tetapi `x-query` `getPipelineStatus` hanya `[Q-08]` dan baris Q-01 di access patterns hanya menyebut `/meta`, `/ready`. | R3 (Zita) untuk `openapi.yaml`; R2 untuk `02-access-patterns.md` | `x-query: [Q-08, Q-01]` di `getPipelineStatus`; tambah `/pipeline/status` di baris Q-01 | [CR-08](../change-requests/CR-08.md) |
+| ~~K-5~~ **tertutup** (PR #60) | `outside_count` tidak bisa disaring `exclude_non_veg`: `daily_outside_counts` tidak punya hitungan vegetasi, dan kontrak API tidak menjelaskan perilakunya (syarat persetujuan A4 dari Zita, 2026-12-05). | R2 (skema), R1 (ETL), R3 (OpenAPI) | Kolom `veg_outside_count` (SP, `type = 0`) di skema, S6/S7/§13 ETL 1.2.0, deskripsi `outside_count` OpenAPI 1.0.2. Dicek ulang 2026-12-06: definisi sama di 5 dokumen; `validate_openapi` `ERRORS: 0`; `validate_samples` `RESULT: PASS` | [CR-09](../change-requests/CR-09.md) |
 
 ### 2.5 Sudah dicek, bukan ketidakcocokan
 
@@ -114,8 +115,10 @@ Field non-canonical:
 - **Library grafik:** Recharts (HD-14). Belum ada di `web/package.json` dan belum disebut di ADR-001; ditambahkan oleh pemiliknya (tindak lanjut, bukan ketidakcocokan kontrak).
 - **Header status dokumen** masih `DRAF` / "menunggu review silang R3" (02-access-patterns). Review R3 sudah tercatat di `disetujui:` B-P3-001. Header diganti pemiliknya saat GATE-G3 dicatat.
 
-## 3. Sisa langkah menuju GATE-G3
+## 3. Penutupan GATE-G3
 
-1. Pemilik menyetujui dan menerapkan CR-05…CR-08 (K-1…K-4, §2.4) lewat PR di area masing-masing.
-2. Koordinator memeriksa ulang ketidakcocokan yang tertutup dan memperbarui §2.4.
-3. Bila 0 terbuka: isi `GATE-G3` di tracker dengan persetujuan tim 4/4 (2026-12-05) dan perbarui STATUS.md. Tag `g3-approved` dipasang otomatis oleh `gate-tag.yml`.
+1. CR-05, CR-06, CR-08 diterapkan (PR #57, 2026-12-05); CR-07 (PR #58, #59) dan CR-09 (PR #60), 2026-12-06.
+2. Pemeriksaan ulang 2026-12-06: 0 ketidakcocokan terbuka (§2.4).
+3. `GATE-G3` dicatat di tracker dengan persetujuan tim 4/4 (2026-12-05; syarat A4 Zita terpenuhi 2026-12-06). Tag `g3-approved` dipasang otomatis oleh `gate-tag.yml`.
+
+Tindak lanjut yang tidak menghalangi G3: Recharts (HD-14) dan catatan `cassandra-driver` di Windows + Python 3.13 (API/ETL dijalankan di container) ditambahkan ke ADR-001 oleh R3.
