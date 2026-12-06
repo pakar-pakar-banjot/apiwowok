@@ -59,7 +59,7 @@ Dengan ini R2 (Abi Funn) mengonfirmasi dan menyetujui poin kontrak `02-canonical
 - **Partisi agregat (`daily_province_aggregates`, `daily_frp_histogram`):** `(local_month)` menjaga jumlah partisi kecil (maks 47 untuk 4 tahun) dengan ukuran maks ≤ 5,7 MB per partisi.
 - **Status kelengkapan (`incomplete_days` / `upsert_coverage`):** Menyimpan status `COMPLETE`, `INCOMPLETE_DAY`, dan `OPEN` per `(acq_year, acq_date_utc, satellite)` (~730 baris/tahun/partisi, < 50 KB). Untuk `Q-07`, repository menyaring `status = 'INCOMPLETE_DAY'` di memori partisi tanpa `ALLOW FILTERING`.
 - **Catatan `daily_outside_counts` & metode writer (`upsert_outside_counts`):**
-  - Karena `upsert_events` tidak menerima event `OUTSIDE` (`CE-03`, `KEP-02`) dan `A-P3-002 §13` belum memiliki metode penulis untuk tabel ini, R2 mengusulkan penambahan metode writer idempoten **`upsert_outside_counts(records)`** dengan kunci `(source_acq_date_utc, satellite, confidence_raw)` dan nilai absolut `outside_count` per tanggal UTC (permintaan antarmuka ke R1 untuk `A-P3-002 §13` / `B-P5-002`, serta dirinci di `B-P3-003`).
+  - Karena `upsert_events` tidak menerima event `OUTSIDE` (`CE-03`, `KEP-02`) dan `A-P3-002 §13` belum memiliki metode penulis untuk tabel ini, R2 mengusulkan penambahan metode writer idempoten **`upsert_outside_counts(records)`** dengan kunci `(source_acq_date_utc, satellite, confidence_raw)` serta nilai absolut `outside_count` dan `veg_outside_count` (khusus `type = 0` pada SP, mendukung filter `exclude_non_veg=true` di `/summary`) per tanggal UTC (permintaan antarmuka & konfirmasi ke R1/Lanang untuk `A-P3-002 §13` / `B-P5-002`, serta dirinci di `B-P3-003`).
   - Nilainya dihitung ulang per tanggal UTC langsung dari file/raw zone (`data/firms/raw/`), **bukan** dengan menjumlahkan `ingest_runs.outside_count` (karena poll NRT `DAY_RANGE=2` yang tumpang tindih akan menyebabkan penghitungan ganda) dan **tidak dapat di-rebuild dari Cassandra** (`CE-03`).
   - Kunci waktunya adalah `source_acq_date_utc` (karena titik `OUTSIDE` tidak memiliki provinsi/zona waktu lokal, `SEM-03`), sedangkan `Q-02` menyaring deteksi `INSIDE` berdasarkan `local_date`.
 - **Sumber & penurunan `available_from` dan `sp_end_date` (`metadata_registry`, `entry_type='SOURCE'`):**
@@ -104,7 +104,7 @@ FROM daily_province_aggregates
 WHERE local_month = ? AND local_date >= ? AND local_date <= ?;
 
 -- Q-02 (FR-02): Jumlah OUTSIDE per tahun (berbasis source_acq_date_utc)
-SELECT source_acq_date_utc, satellite, confidence_raw, outside_count
+SELECT source_acq_date_utc, satellite, confidence_raw, outside_count, veg_outside_count
 FROM daily_outside_counts
 WHERE acq_year = ? AND source_acq_date_utc >= ? AND source_acq_date_utc <= ?;
 

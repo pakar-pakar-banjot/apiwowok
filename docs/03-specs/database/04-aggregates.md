@@ -17,7 +17,7 @@ consumers: R2 (B-P5-003 — implementasi rebuild), R1 (A-P5 — pemanggilan S7),
 ## 1. Prinsip & Invarian (`SEM-00`, `STATUS §2.5`)
 
 1. **Nilai absolut, bukan increment:** Seluruh tabel agregat menyimpan bilangan bulat absolut (`int`) hasil hitung ulang dari data sumber. Tidak ada `COUNTER` table dan tidak ada operasi `count + delta`.
-2. **Idempotensi penuh:** Menjalankan ulang `recompute_aggregates` atau `rebuild` pada himpunan data yang sama menghasilkan nilai **kolom kunci dan nilai data** yang **100% identik** (`detection_count`, `veg_detection_count`, `processing_levels`, `outside_count`; kolom timestamp audit seperti `rebuilt_at_utc`, `updated_at_utc`, dan `data_updated_at` dikecualikan dari perbandingan).
+2. **Idempotensi penuh:** Menjalankan ulang `recompute_aggregates` atau `rebuild` pada himpunan data yang sama menghasilkan nilai **kolom kunci dan nilai data** yang **100% identik** (`detection_count`, `veg_detection_count`, `processing_levels`, `outside_count`, `veg_outside_count`; kolom timestamp audit seperti `rebuilt_at_utc`, `updated_at_utc`, dan `data_updated_at` dikecualikan dari perbandingan).
 3. **Invarian konsistensi (`SEM-00`):** Untuk setiap filter `(satellite, confidence_raw, local_date)` yang sama:
    - `SUM(daily_province_aggregates.detection_count)` == `COUNT(detections_by_province_date)`
    - `SUM(timeline_aggregates[NATIONAL, DAILY])` == `SUM(timeline_aggregates[NATIONAL, MONTHLY])` == `SUM(daily_province_aggregates)`
@@ -38,6 +38,7 @@ consumers: R2 (B-P5-003 — implementasi rebuild), R1 (A-P5 — pemanggilan S7),
 Semua baris agregat `INSIDE` menyimpan dua kolom absolut (`RC-03` & `FR-10`):
 - `detection_count`: jumlah seluruh deteksi (`SEM-00`).
 - `veg_detection_count`: jumlah deteksi dengan `processing_level = 'SP'` dan `type = 0` (`SEM-05`).
+Demikian pula `daily_outside_counts` menyimpan `outside_count` (seluruh tipe) dan `veg_outside_count` (`processing_level = 'SP'` dan `type = 0`) agar filter `exclude_non_veg=true` konsisten di `/summary`.
 
 ---
 
@@ -67,7 +68,7 @@ Untuk setiap `local_date` dalam `local_dates` (langkah 1–3 & `DAILY`), lalu sa
    - `data_updated_at = max(existing_data_updated_at, now_utc)`
 
 ### 3.3 Aturan `upsert_outside_counts` (NRT Poll Tumpang Tindih & NRT→SP)
-- **Aturan pemenang file untuk tanggal NRT yang sama (`RECOMMENDATION`):** Jika beberapa file poll NRT (`DAY_RANGE=2`) mencakup `source_acq_date_utc = D` yang sama, nilai absolut `outside_count` per `(D, satellite, confidence_raw)` diambil dari **file poll terbaru menurut `fetched_at_utc`** (selaras dengan pemrosesan unit file secara berurutan menurut `fetched_at_utc` menaik).
+- **Aturan pemenang file untuk tanggal NRT yang sama (`RECOMMENDATION`):** Jika beberapa file poll NRT (`DAY_RANGE=2`) mencakup `source_acq_date_utc = D` yang sama, nilai absolut `outside_count` dan `veg_outside_count` per `(D, satellite, confidence_raw)` diambil dari **file poll terbaru menurut `fetched_at_utc`** (selaras dengan pemrosesan unit file secara berurutan menurut `fetched_at_utc` menaik).
 - **Penggantian NRT→SP & *zero-row cleanup*:** Saat SP menggantikan NRT untuk `(satellite, source_acq_date_utc = D)`, `upsert_outside_counts` membaca baris existing di `daily_outside_counts` untuk `(D.year, D, satellite)`, menulis `outside_count > 0` dari file SP, dan **menghapus** kombinasi `(D, satellite, confidence_raw)` yang kini bernilai `0` agar nilai NRT lama tidak tertinggal.
 
 ---
@@ -102,7 +103,7 @@ Karena event `OUTSIDE` tidak disimpan di Cassandra (`CE-03`) dan `boundary_versi
 
 | Uji | Cara Verifikasi | Kriteria Lulus |
 |---|---|---|
-| **Idempotensi re-run** | Jalankan `recompute_aggregates` 2× berturut-turut pada data sampel yang sama | Checksum atas **kolom kunci dan kolom nilai saja** (`detection_count`, `veg_detection_count`, `processing_levels`, `outside_count`; mengecualikan `rebuilt_at_utc`, `updated_at_utc`, `data_updated_at`) di semua tabel agregat identik (selisih 0) |
+| **Idempotensi re-run** | Jalankan `recompute_aggregates` 2× berturut-turut pada data sampel yang sama | Checksum atas **kolom kunci dan kolom nilai saja** (`detection_count`, `veg_detection_count`, `processing_levels`, `outside_count`, `veg_outside_count`; mengecualikan `rebuilt_at_utc`, `updated_at_utc`, `data_updated_at`) di semua tabel agregat identik (selisih 0) |
 | **Invarian `SEM-00`** | Bandingkan `SUM(detection_count)` agregat vs `COUNT(*)` di `detections_by_province_date` | Selisih = `0` untuk semua kombinasi `(satellite, confidence_raw)` |
 | **Pembersihan baris nol (`DAILY`/`MONTHLY`/`OUTSIDE`)** | Simulasikan NRT→SP yang menurunkan deteksi satu provinsi pada tanggal `D` (dan `OUTSIDE`) menjadi `0` | Baris agregat pada `daily_province_aggregates`, `timeline_aggregates` (`DAILY` & `MONTHLY`), dan `daily_outside_counts` untuk tanggal/bulan tersebut terhapus |
 | **Konsistensi indeks vs detail** | Bandingkan `COUNT(*)` `detections_by_source_date` vs `detections_by_province_date` (`03-data-model.md §2.3`) | Selisih = `0` (tidak ada orphan row) |

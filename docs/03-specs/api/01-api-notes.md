@@ -2,7 +2,7 @@
 
 ```yaml
 contract: D (Backend → Frontend)
-contract_version: 1.0.1
+contract_version: 1.0.2
 status: DRAF            # Menunggu persetujuan G3 dan persetujuan cakupan UI oleh R4
 owner: R3 (Zita)
 consumers: R4 (Abigail — mock D-P4-002, web), R2 (Abi Funn — cek kecocokan query)
@@ -148,4 +148,4 @@ Hasil 2026-12-01 (output persis ada di deskripsi PR):
 
 ## 9. Versi
 
-`info.version` = `contract_version` = 1.0.1 (patch CR-08: `x-query` `getPipelineStatus`). Setelah G3, perubahan mengikuti [06 §0](../../10-execution-plan/06-interface-contracts.md#0-register-kontrak): patch (teks), minor (field opsional baru), major (ubah/hapus field atau makna) = CR + persetujuan R4 dan R2.
+`info.version` = `contract_version` = 1.0.2 (patch CR-08: `x-query` `getPipelineStatus`; patch 1.0.2: `outside_count` mengikuti `exclude_non_veg` lewat `veg_outside_count`, PR #60, usul dan izin Zita R3). Setelah G3, perubahan mengikuti [06 §0](../../10-execution-plan/06-interface-contracts.md#0-register-kontrak): patch (teks), minor (field opsional baru), major (ubah/hapus field atau makna) = CR + persetujuan R4 dan R2.
