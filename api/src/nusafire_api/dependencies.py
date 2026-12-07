@@ -7,6 +7,7 @@ Test juga bisa mengganti lewat `app.dependency_overrides[get_repository]`.
 
 from __future__ import annotations
 
+import datetime as dt
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -24,3 +25,12 @@ def get_repository(request: Request) -> HotspotRepository:
 
 
 Repository = Annotated[HotspotRepository, Depends(get_repository)]
+
+
+def get_now(request: Request) -> dt.datetime:
+    """Waktu server UTC. Test mengganti `app.state.clock` untuk menguji hari berjalan (SEM-08)."""
+    clock = getattr(request.app.state, "clock", None)
+    return clock() if clock is not None else dt.datetime.now(dt.UTC)
+
+
+Now = Annotated[dt.datetime, Depends(get_now)]
