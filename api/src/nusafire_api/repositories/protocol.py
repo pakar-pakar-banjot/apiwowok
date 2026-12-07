@@ -14,17 +14,16 @@ lapisan layanan endpoint (C-P6-003…C-P6-006):
 | x-repository-method   | Metode repository (Q-xx)                                            |
 |-----------------------|---------------------------------------------------------------------|
 | get_meta              | read_registry (Q-01), read_incomplete_days (Q-07)                   |
-| get_summary           | read_province_aggregates (Q-02), read_outside_counts, read_incomplete_days (Q-07) |
-| get_timeline          | read_timeline (Q-03), read_incomplete_days (Q-07)                   |
-| get_province_ranking  | read_province_aggregates (Q-04)                                     |
-| get_province_detail   | read_province_aggregates (Q-02), read_incomplete_days (Q-07)        |
-| get_detections        | read_detections (Q-05), read_province_aggregates (Q-02)             |
-| get_frp_distribution  | read_frp_histogram (Q-06)                                           |
+| get_summary           | read_province_aggregates (Q-02), read_outside_counts, read_incomplete_days (Q-07), read_registry (Q-01) |
+| get_timeline          | read_timeline (Q-03), read_incomplete_days (Q-07), read_registry (Q-01) |
+| get_province_ranking  | read_province_aggregates (Q-04), read_registry (Q-01)               |
+| get_province_detail   | read_province_aggregates (Q-02), read_incomplete_days (Q-07), read_registry (Q-01) |
+| get_detections        | read_detections (Q-05), read_province_aggregates (Q-02), read_registry (Q-01) |
+| get_frp_distribution  | read_frp_histogram (Q-06), read_registry (Q-01)                     |
 | get_pipeline_status   | read_ingest_runs (Q-08), read_registry (Q-01)                       |
 
-Catatan C-P6-005: `DetectionCollection` mewajibkan `province` dan `data_updated_at`, yang pada partisi Q-05
-kosong hanya tersedia di `metadata_registry`; `get_detections` kemungkinan perlu `read_registry` (Q-01) juga,
-padahal `x-query` operasinya baru `[Q-05, Q-02]`. Diputuskan di C-P6-005 (review PR #63).
+Q-01 (`read_registry`) dibaca sekali per request oleh setiap endpoint data, karena `data_updated_at`,
+`sp_end_date`, ketersediaan satelit, dan data provinsi hanya ada di `metadata_registry` (CR-10, openapi 1.0.3).
 """
 
 from __future__ import annotations
