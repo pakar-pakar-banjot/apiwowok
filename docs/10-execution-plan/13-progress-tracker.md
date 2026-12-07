@@ -30,13 +30,13 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **15 / 15 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
-| Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 1 / 1 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **9 / 9 / 25** |
+| Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 1 / 2 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **9 / 10 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **8 / 8 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 1 / 1 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **44 / 44 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 1 / 2 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **44 / 45 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
-Menunggu persetujuan manusia: tidak ada.
+Menunggu persetujuan manusia: C-P6-002.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -173,7 +173,7 @@ Menunggu persetujuan manusia: tidak ada.
 ### P6 — Backend & Frontend Implementation
 
 - [x] **C-P6-001** Skeleton FastAPI (config, health, logging, error, CORS) · R3 · bukti: branch `c/C-P6-001-fastapi-skeleton`, 2026-12-01, dimulai sebelum G3/G4 atas izin Zita (R3) 2026-12-01 di sesi Claude Code: `api/` FastAPI 0.165.0 + uvicorn 0.55.0 + cassandra-driver 3.30.1 (ADR-001, uv.lock), config env (CORS `*` ditolak), `/health`, `/ready` (probe Cassandra), skema error kontrak untuk 404/405/422/500/503 tanpa detail internal, header X-Request-ID, access log tanpa query string, Dockerfile non-root. `uv run --locked pytest` → 28 passed (contract test terhadap openapi.yaml). Uji container `python:3.13.14-slim` + cassandra 5.0.9: /health 200, /ready 200 → 503 saat Cassandra stop → 200 lagi setelah 22 s. Temuan: di Windows + Python 3.13 cassandra-driver tidak bisa koneksi (DependencyException), API wajib jalan di container Linux · disetujui: Abi Funn (R2), 2026-12-03, approve PR #47 di GitHub; dicatat Zita (R3)
-- [ ] **C-P6-002** Interface repository + fake dari contoh kontrak · R3 · bukti: — · disetujui: —
+- [x] **C-P6-002** Interface repository + fake dari contoh kontrak · R3 · bukti: branch `c/C-P6-002-repository-fakes`, 2026-12-07: `api/src/nusafire_api/repositories/` `HotspotRepository` (1 metode = 1 prepared statement Q-01…Q-08 + `daily_outside_counts`, parameter = bind variable termasuk partition key, baris dalam clustering order), dataclass baris per tabel schema-v1.cql, `InMemoryRepository.from_canonical_events` (aturan 04-aggregates: veg = SP & type 0, OUTSIDE per tanggal UTC, timeline DAILY/MONTHLY, tanpa baris nol), DI `get_repository`/`Repository` lewat `create_app(repository=)` (tanpa repository → 503 skema Error), `API_VERSION` 1.0.2 = openapi. `uv run --locked pytest` → 53 passed; angka setiap contoh openapi.yaml (meta, summary, summary-province, timeline, ranking, province, detections, frp-distribution, pipeline-status) dirakit ulang hanya dari metode repository fake; uji mutasi (urutan KEP-05, veg tanpa syarat SP) → test gagal · disetujui: —
 - [ ] **C-P6-003** Endpoint ringkasan + timeline · R3 · bukti: — · disetujui: —
 - [ ] **C-P6-004** Endpoint ranking + detail provinsi · R3 · bukti: — · disetujui: —
 - [ ] **C-P6-005** Endpoint titik peta (terbatas) · R3 · bukti: — · disetujui: —
