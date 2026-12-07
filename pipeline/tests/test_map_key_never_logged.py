@@ -63,13 +63,19 @@ def scenario_key_at_the_cut_of_the_error_snippet(firms, secret):
 
 
 def scenario_quota_status_echoes_key(firms, secret):
+    # Attempts 1 and 2: unreadable status (logged, request sent anyway) and a failing data request.
+    # Attempt 3: a readable status above the limit (quota pause), then free.
     firms.status += [
         HttpResponse(401, f"bad key {secret}".encode()),
         HttpResponse(200, f"<html>{secret}</html>".encode()),
-        echo_status(secret, 4999),  # triggers a quota pause
+        echo_status(secret, 4999),
         echo_status(secret, 0),
     ]
-    firms.area.append(HttpResponse(200, b"latitude\n"))
+    firms.area += [
+        HttpResponse(500, b"busy"),
+        HttpResponse(500, b"busy"),
+        HttpResponse(200, b"latitude\n"),
+    ]
     return "fetch_unit", UNIT
 
 

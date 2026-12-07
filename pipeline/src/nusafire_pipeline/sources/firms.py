@@ -188,9 +188,23 @@ class FirmsAdapter:
             ) from None
 
     def _wait_for_quota(self, cost: int, attempt: int) -> None:
+        """Waits while the request would pass the soft limit (ETL-08).
+
+        When ``mapkey_status`` itself cannot be read, the data request is sent WITHOUT a quota check
+        (decision R1, Lanang, 2026-12-07: a broken status endpoint must not stop the backfill). If the quota
+        really is used up, FIRMS refuses the request and that is an ordinary failed attempt.
+        """
         waited = 0
         while True:
-            current = self.current_transactions()
+            try:
+                current = self.current_transactions()
+            except _AttemptFailed as exc:
+                log.warning(
+                    "quota status unavailable, sending the request without quota check: %s %s",
+                    exc.error_code,
+                    exc.detail,
+                )
+                return
             if current + cost <= self._soft_limit:
                 return
             state = f"current_transactions={current} cost={cost} soft_limit={self._soft_limit}"

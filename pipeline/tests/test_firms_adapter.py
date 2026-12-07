@@ -324,30 +324,62 @@ def test_quota_wait_times_out_after_15_minutes(adapter, firms, raw_zone, sleeps,
     assert raw_files(raw_zone) == []
 
 
-def test_unreadable_quota_status_blocks_the_request_and_is_retried(adapter, firms, sleeps, ok):
-    firms.status += [HttpResponse(500, b"oops"), HttpResponse(200, b"<html>maintenance</html>")]
+@pytest.mark.parametrize(
+    "broken_status",
+    [
+        HttpResponse(500, b"oops"),
+        HttpResponse(200, b"<html>maintenance</html>"),
+        HttpResponse(200, b'{"message": "Invalid MAP_KEY"}'),
+        TransportError("down"),
+    ],
+    ids=["http-500", "not-json", "no-counter", "network"],
+)
+def test_request_is_sent_without_quota_check_when_status_is_unreadable(
+    adapter, firms, sleeps, ok, caplog, broken_status
+):
+    """Decision R1 (Lanang, 2026-12-07): a broken `mapkey_status` must not stop the backfill."""
+    firms.status.append(broken_status)
+    firms.area.append(ok(b"latitude\n1\n"))
+
+    with caplog.at_level("WARNING"):
+        raw = adapter.fetch_unit(SP_UNIT)
+
+    assert firms.kinds() == ["status", "area"]
+    assert sleeps == []  # neither a quota pause nor a retry pause
+    assert (raw.rows, raw.fetched_from, raw.tx_cost) == (1, "API", 10)
+    assert "without quota check" in caplog.text
+
+
+def test_status_is_still_asked_before_every_attempt_when_it_keeps_failing(
+    adapter, firms, sleeps, ok
+):
+    firms.status += [TransportError("down")] * 3
+    firms.area += [SERVER_ERROR, SERVER_ERROR, ok(b"latitude\n")]
+
+    adapter.fetch_unit(SP_UNIT)
+
+    assert firms.kinds() == ["status", "area"] * 3
+    assert sleeps == [20, 40]  # only the retry pauses of the failed data requests
+
+
+def test_unreadable_status_does_not_hide_a_failing_data_request(adapter, firms, raw_zone):
+    firms.status += [TransportError("down")] * 4
+    firms.area += [SERVER_ERROR] * 4
+    with pytest.raises(FetchError) as error:
+        adapter.fetch_unit(SP_UNIT)
+    assert (error.value.error_code, error.value.attempts) == ("HTTP_ERROR", 4)
+    assert "HTTP 503" in error.value.detail
+    assert raw_files(raw_zone) == []
+
+
+def test_status_that_breaks_during_a_quota_pause_ends_the_wait(adapter, firms, sleeps, ok, quota):
+    firms.status += [quota(4999), HttpResponse(500, b"oops")]
     firms.area.append(ok(b"latitude\n"))
 
     adapter.fetch_unit(SP_UNIT)
 
-    # attempts 1 and 2 stop at the status check, attempt 3 gets a readable status and sends the request
-    assert firms.kinds() == ["status", "status", "status", "area"]
-    assert sleeps == [20, 40]
-
-
-def test_quota_status_that_never_works_fails_the_unit(adapter, firms):
-    firms.status += [TransportError("down")] * 4
-    with pytest.raises(FetchError) as error:
-        adapter.fetch_unit(SP_UNIT)
-    assert error.value.error_code == "HTTP_ERROR"
-    assert "area" not in firms.kinds()
-
-
-def test_quota_status_without_the_counter_is_a_firms_error(adapter, firms):
-    firms.status += [HttpResponse(200, b'{"message": "Invalid MAP_KEY"}')] * 4
-    with pytest.raises(FetchError) as error:
-        adapter.fetch_unit(SP_UNIT)
-    assert error.value.error_code == "FIRMS_ERROR"
+    assert sleeps == [60]
+    assert firms.kinds() == ["status", "status", "area"]
 
 
 # --- incremental poll --------------------------------------------------------------------------------------
