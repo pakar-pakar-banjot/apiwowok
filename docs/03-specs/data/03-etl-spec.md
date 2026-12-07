@@ -2,7 +2,7 @@
 
 ```yaml
 spec_version: 1.2.0
-status: DRAF          # ETL-01…ETL-10 disetujui R1 (Lanang, 2026-11-30). Antarmuka writer §13 dikonfirmasi R2 (CR-05); replay poll §4 (CR-06), 2026-12-05; `veg_outside_count` di S6/S7/§13 (usul R3 Zita, skema PR #60) disetujui R1 (Lanang, 2026-12-06); G3
+status: DRAF          # ETL-01…ETL-10 disetujui R1 (Lanang, 2026-11-30). Antarmuka writer §13 dikonfirmasi R2 (CR-05); replay poll §4 (CR-06), 2026-12-05; `veg_outside_count` di S6/S7/§13 (usul R3 Zita, skema PR #60) disetujui R1 (Lanang, 2026-12-06); G3. Klarifikasi 2026-12-07 (tanpa perubahan antarmuka, versi tetap): §6 waktu ambil file poll tanpa baris manifest dan §11 `mapkey_status` tidak terbaca, keputusan R1 (Lanang, sesi Claude Code) saat A-P5-001 (PR #64), diterapkan langsung tanpa CR atas permintaan pemilik spesifikasi
 owner: R1 (Lanang)
 consumers: R2 (writer, tabel run/cakupan), R3 (/pipeline/status, deploy), A-P5 (implementasi)
 ```
@@ -133,7 +133,7 @@ Semua di `DATA_DIR` (default `data/`, diabaikan Git). Di cloud, volume yang sama
 |---|---|---|
 | `firms/raw/{source_id}/{DATE}_{N}d.csv` | File unit backfill (format Fase 1) | S2 backfill |
 | `firms/raw/{source_id}/poll/…csv` | File poll yang isinya baru | S2 poller |
-| `firms/manifest.csv` | `source,start,days,http,rows,bytes,sha256,fetched_at_utc,file` (format Fase 1), append-only | S2. Bila ada file tanpa baris manifest (crash setelah rename), run berikutnya menambahkan barisnya dengan sha256 dihitung ulang dan `fetched_at_utc` = mtime file |
+| `firms/manifest.csv` | `source,start,days,http,rows,bytes,sha256,fetched_at_utc,file` (format Fase 1), append-only | S2. Bila ada file tanpa baris manifest (crash setelah rename), run berikutnya menambahkan barisnya dengan sha256 dihitung ulang. `fetched_at_utc`-nya: untuk file unit backfill = mtime file; untuk file poll = waktu `fetched` di nama filenya, karena mtime berubah saat raw zone disalin ke mesin lain sedangkan nama file tidak (keputusan R1, 2026-12-07) |
 | `firms/missing_data.json` | Snapshot DQ-12 | Backfill (§4) |
 | `state/backfill_done.jsonl`, `state/incremental.json`, `state/versions.json`, `state/backfill.lock` | Checkpoint, watermark, `boundary_version` terpasang, kunci | S8 / S1 |
 | `runs/runs.jsonl` | Run log lokal (satu baris per run, §8) | S8 |
@@ -227,7 +227,7 @@ Kuota FIRMS: 5.000 transaksi / 10 menit, satu MAP_KEY dipakai bersama tim (`VERI
 | Mode | Biaya | Penjaga |
 |---|---|---|
 | Incremental | 4 transaksi/source/poll (N = 2), maks 10 (N = 5). ±8 per siklus ≈ 5,3 per 10 menit | Tidak ada pemeriksaan sebelum request (ETL-08). Respons kuota/error → `FAILED`, dicoba siklus berikutnya |
-| Backfill | 10 per unit 5 hari. Unduh ulang penuh 2023-01-01 … 2026-11-28 = 2.797 hari-satelit ≈ **5.594 transaksi** (dihitung dari biaya terukur). Dengan raw zone Fase 1, hanya tanggal baru yang berbayar | Sebelum setiap request API: `mapkey_status`. Bila `current_transactions + biaya > FIRMS_QUOTA_SOFT_LIMIT (4.000)`, tunggu 60 s. Lebih dari 15 menit → unit `FAILED` (`QUOTA_WAIT_TIMEOUT`). Batas 4.000 menyisakan 1.000 untuk poller dan anggota lain (pola Fase 1) |
+| Backfill | 10 per unit 5 hari. Unduh ulang penuh 2023-01-01 … 2026-11-28 = 2.797 hari-satelit ≈ **5.594 transaksi** (dihitung dari biaya terukur). Dengan raw zone Fase 1, hanya tanggal baru yang berbayar | Sebelum setiap request API: `mapkey_status`. Bila `current_transactions + biaya > FIRMS_QUOTA_SOFT_LIMIT (4.000)`, tunggu 60 s. Lebih dari 15 menit → unit `FAILED` (`QUOTA_WAIT_TIMEOUT`). Batas 4.000 menyisakan 1.000 untuk poller dan anggota lain (pola Fase 1). Bila `mapkey_status` sendiri tidak terbaca (jaringan, HTTP ≠ 200, isi tanpa `current_transactions`): peringatan di log, lalu request data **tetap dikirim tanpa cek kuota**; bila kuota memang habis, penolakan FIRMS menjadi kegagalan fetch biasa (retry §4) (keputusan R1, 2026-12-07) |
 
 API FIRMS tidak pernah dipanggil dari test atau CI. Test memakai file raw zone/fixture.
 
