@@ -28,6 +28,7 @@ DEFAULT_SATELLITES = ("N20",)  # KEP-04
 DEFAULT_CONFIDENCES = CONFIDENCES  # KEP-01 / HD-12
 
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_INT = re.compile(r"[0-9]{1,9}")
 COMMON_PARAMS = (
     "date_from",
     "date_to",
@@ -116,6 +117,22 @@ def parse_bool(query: QueryParams, name: str, default: bool = False) -> bool:
     if raw not in ("true", "false"):
         raise invalid(name, f"Nilai {name} harus true atau false.", allowed=["true", "false"])
     return raw == "true"
+
+
+def parse_limit(query: QueryParams, default: int, maximum: int) -> int:
+    """`limit` bilangan bulat 1…`maximum` (desimal, tanpa tanda); di luar batas → 422, bukan dipotong."""
+    raw = single(query, "limit")
+    if raw is None:
+        return default
+    value = int(raw) if _INT.fullmatch(raw) else 0
+    if not 1 <= value <= maximum:
+        raise invalid(
+            "limit",
+            f"Parameter limit harus bilangan bulat 1–{maximum}.",
+            minimum=1,
+            maximum=maximum,
+        )
+    return value
 
 
 def parse_filters(query: QueryParams) -> Filters:
