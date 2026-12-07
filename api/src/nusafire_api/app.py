@@ -19,6 +19,7 @@ from .config import Settings
 from .errors import SERVICE_UNAVAILABLE, ApiError, install_error_handlers
 from .readiness import CassandraProbe, DriverProbe
 from .repositories import HotspotRepository
+from .routes import router as data_router
 
 API_VERSION = "1.0.2"  # = info.version openapi.yaml (dicek test_repositories)
 log = logging.getLogger("nusafire_api.access")
@@ -89,6 +90,8 @@ def create_app(
             (time.perf_counter() - start) * 1000,
         )
         return response
+
+    app.include_router(data_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
