@@ -15,7 +15,7 @@
 | C. Model data + skema CQL | R2 (Abi Funn) | [database/03-data-model.md](database/03-data-model.md), [database/schema-v1.cql](database/schema-v1.cql) | 1.0.0 | B-P3-002 |
 | C. Strategi agregat & rebuild | R2 (Abi Funn) | [database/04-aggregates.md](database/04-aggregates.md) | 1.0.0 | B-P3-003 |
 | Rencana eksperimen Cassandra | R2 (Abi Funn) | [database/05-experiment-plan.md](database/05-experiment-plan.md) | — | B-P3-004 |
-| D. Backend → Frontend (OpenAPI) | R3 (Zita) | [api/openapi.yaml](api/openapi.yaml), [api/01-api-notes.md](api/01-api-notes.md) | 1.0.2 | C-P3-002 |
+| D. Backend → Frontend (OpenAPI) | R3 (Zita) | [api/openapi.yaml](api/openapi.yaml), [api/01-api-notes.md](api/01-api-notes.md) | 1.0.3 | C-P3-002 |
 | Arsitektur + ADR-001/002 | R3 (Zita) | [architecture/01-architecture.md](architecture/01-architecture.md), [adr/](architecture/adr/) | — | C-P3-001 |
 | ADR-003/004 (deployment, keamanan) | R3 (Zita) | [adr/ADR-003-deployment.md](architecture/adr/ADR-003-deployment.md), [adr/ADR-004-security.md](architecture/adr/ADR-004-security.md) | — | C-P3-003 |
 | E. Frontend → User (UI spec) | R4 (Abigail) | [ui/01-ui-spec.md](ui/01-ui-spec.md) + [wireframes/](ui/wireframes/) | — | D-P3-001 |

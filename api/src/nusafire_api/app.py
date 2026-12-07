@@ -21,7 +21,7 @@ from .readiness import CassandraProbe, DriverProbe
 from .repositories import HotspotRepository
 from .routes import router as data_router
 
-API_VERSION = "1.0.2"  # = info.version openapi.yaml (dicek test_repositories)
+API_VERSION = "1.0.3"  # = info.version openapi.yaml (dicek test_repositories)
 log = logging.getLogger("nusafire_api.access")
 
 

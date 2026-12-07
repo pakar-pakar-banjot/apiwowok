@@ -2,7 +2,7 @@
 
 ```yaml
 contract: D (Backend → Frontend)
-contract_version: 1.0.2
+contract_version: 1.0.3
 status: DRAF            # Menunggu persetujuan G3 dan persetujuan cakupan UI oleh R4
 owner: R3 (Zita)
 consumers: R4 (Abigail — mock D-P4-002, web), R2 (Abi Funn — cek kecocokan query)
@@ -37,12 +37,12 @@ Setiap operasi `/api/v1/*` memuat `x-query` (Q-xx dari B-P2-001/B-P3-001) dan `x
 | `GET /health` | — | — | — | NFR-01 | — |
 | `GET /ready` | Q-01 (probe) | `metadata_registry` | — | NFR-01 | — |
 | `GET /api/v1/meta` | Q-01, Q-07 | `metadata_registry`, `incomplete_days` | FR-G2, FR-G5, FR-G7, FR-09, FR-12, FR-20, FR-24 | NFR-02 | 38 provinsi |
-| `GET /api/v1/summary` | Q-02, Q-07 (+ `daily_outside_counts`) | `daily_province_aggregates`, `daily_outside_counts`, `incomplete_days` | FR-01, FR-02, FR-G2, FR-G7, FR-08–FR-10, FR-12 | NFR-03 | 1 objek |
-| `GET /api/v1/timeline` | Q-03, Q-07 | `timeline_aggregates`, `incomplete_days` | FR-01, FR-05, FR-07, FR-G4, FR-G7, FR-08–FR-10, FR-12 | NFR-03 | 1.830 hari / 60 bulan |
-| `GET /api/v1/provinces/ranking` | Q-04 | `daily_province_aggregates` | FR-06, FR-08–FR-10, FR-12 | NFR-03 | `limit` ≤ 38 |
-| `GET /api/v1/provinces/{code}` | Q-02, Q-07 | `daily_province_aggregates`, `incomplete_days` | FR-12 | NFR-02 | 1 objek |
-| `GET /api/v1/detections` | Q-05 (+ Q-02 untuk `total_count`) | `detections_by_province_date` | FR-03, FR-04, FR-24 | NFR-04 | `limit` ≤ 5.000, ≤ 7 hari |
-| `GET /api/v1/frp/distribution` | Q-06 | `daily_frp_histogram` | FR-11 (Should) | NFR-03 (`ASSUMPTION`: belum ada NFR khusus) | 8 bin |
+| `GET /api/v1/summary` | Q-02, Q-07 (+ `daily_outside_counts`), Q-01 | `daily_province_aggregates`, `daily_outside_counts`, `incomplete_days`, `metadata_registry` | FR-01, FR-02, FR-G2, FR-G7, FR-08–FR-10, FR-12 | NFR-03 | 1 objek |
+| `GET /api/v1/timeline` | Q-03, Q-07, Q-01 | `timeline_aggregates`, `incomplete_days`, `metadata_registry` | FR-01, FR-05, FR-07, FR-G4, FR-G7, FR-08–FR-10, FR-12 | NFR-03 | 1.830 hari / 60 bulan |
+| `GET /api/v1/provinces/ranking` | Q-04, Q-01 | `daily_province_aggregates`, `metadata_registry` | FR-06, FR-08–FR-10, FR-12 | NFR-03 | `limit` ≤ 38 |
+| `GET /api/v1/provinces/{code}` | Q-02, Q-07, Q-01 | `daily_province_aggregates`, `incomplete_days`, `metadata_registry` | FR-12 | NFR-02 | 1 objek |
+| `GET /api/v1/detections` | Q-05 (+ Q-02 untuk `total_count`), Q-01 | `detections_by_province_date`, `daily_province_aggregates`, `metadata_registry` | FR-03, FR-04, FR-24 | NFR-04 | `limit` ≤ 5.000, ≤ 7 hari |
+| `GET /api/v1/frp/distribution` | Q-06, Q-01 | `daily_frp_histogram`, `metadata_registry` | FR-11 (Should) | NFR-03 (`ASSUMPTION`: belum ada NFR khusus) | 8 bin |
 | `GET /api/v1/pipeline/status` | Q-08, Q-01 (status per sumber, CR-08) | `ingest_runs`, `metadata_registry` (`entry_type='SOURCE'`; lihat §5 butir 2) | FR-13, FR-14, FR-20 | NFR-05 | `limit` ≤ 100 |
 
 Cakupan Q-xx: Q-01 … Q-08 semuanya dipakai. FR yang membaca data (matriks B-P2-001 §3) semuanya punya endpoint. FR-07 (perbandingan periode, Should) memakai dua panggilan `/timeline` atau `/summary` dengan filter yang sama, tanpa endpoint khusus.
@@ -150,4 +150,4 @@ Hasil 2026-12-01 (output persis ada di deskripsi PR):
 
 ## 9. Versi
 
-`info.version` = `contract_version` = 1.0.2 (patch CR-08: `x-query` `getPipelineStatus`; patch 1.0.2: `outside_count` mengikuti `exclude_non_veg` lewat `veg_outside_count`, PR #60, usul dan izin Zita R3). Setelah G3, perubahan mengikuti [06 §0](../../10-execution-plan/06-interface-contracts.md#0-register-kontrak): patch (teks), minor (field opsional baru), major (ubah/hapus field atau makna) = CR + persetujuan R4 dan R2.
+`info.version` = `contract_version` = 1.0.3 (patch CR-10: Q-01 di `x-query` enam endpoint data; patch CR-08: `x-query` `getPipelineStatus`; patch 1.0.2: `outside_count` mengikuti `exclude_non_veg` lewat `veg_outside_count`, PR #60, usul dan izin Zita R3). Setelah G3, perubahan mengikuti [06 §0](../../10-execution-plan/06-interface-contracts.md#0-register-kontrak): patch (teks), minor (field opsional baru), major (ubah/hapus field atau makna) = CR + persetujuan R4 dan R2.
