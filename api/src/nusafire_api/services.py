@@ -1,7 +1,8 @@
 """Layanan per endpoint (`x-repository-method` di openapi.yaml) yang merakit respons dari metode `read_*`.
 
-C-P6-003: `get_summary` (Q-02 + `daily_outside_counts` + Q-07) dan `get_timeline` (Q-03 + Q-07). Keduanya
-juga membaca Q-01 sekali (`Context`) untuk `data_updated_at`, `sp_end_date`, dan acq terbaru.
+C-P6-003: `get_summary` (Q-02 + `daily_outside_counts` + Q-07) dan `get_timeline` (Q-03 + Q-07).
+C-P6-005: `get_detections` (Q-05 + Q-02). Semuanya juga membaca Q-01 sekali (`Context`) untuk
+`data_updated_at`, `sp_end_date`, acq terbaru, dan data provinsi (CR-10).
 """
 
 from __future__ import annotations
@@ -10,10 +11,10 @@ import calendar
 import datetime as dt
 from collections import defaultdict
 
-from .errors import DATE_RANGE_TOO_LONG, ApiError
+from .errors import DATE_RANGE_TOO_LONG, SERVICE_UNAVAILABLE, ApiError
 from .filters import CONFIDENCES, Filters
 from .repositories import HotspotRepository
-from .repositories.rows import DAILY, MONTHLY, SCOPE_NATIONAL
+from .repositories.rows import DAILY, MONTHLY, SCOPE_NATIONAL, DetectionRow
 from .semantics import (
     Context,
     check_exclude_non_veg,
@@ -191,9 +192,10 @@ def _periods(f: Filters, granularity: str) -> list[tuple[dt.date, list[dt.date]]
 def _status(
     members: list[dt.date], incomplete: set[dt.date], partial: set[dt.date], ctx: Context
 ) -> str:
-    """Harian: SEM-08 (tanggal yang belum dimulai = PARTIAL). Bulanan (`RECOMMENDATION`): INCOMPLETE bila
-    semua hari periode tidak lengkap, PARTIAL bila sebagian hari tidak lengkap atau berjalan (jumlah tetap
-    ditampilkan), selain itu COMPLETE."""
+    """Harian: SEM-08; tanggal yang belum dimulai = PARTIAL (count 0). Bulanan: INCOMPLETE bila semua hari
+    periode tidak lengkap, PARTIAL bila sebagian hari tidak lengkap atau berjalan (jumlah tetap ditampilkan),
+    selain itu COMPLETE. Keduanya dikonfirmasi R4 (Abigail, 2026-12-07, approve PR #65): UI menulis PARTIAL
+    sebagai "sebagian / belum final" dan menggambar tanggal masa depan berbeda (arsir)."""
     bad = [d for d in members if d in incomplete]
     if bad and len(bad) == len(members):
         return "INCOMPLETE"
@@ -204,3 +206,119 @@ def _status(
 
 def _ym(day: dt.date) -> tuple[int, int]:
     return day.year, day.month
+
+
+# --- /api/v1/detections ----------------------------------------------------------------------------
+
+DETECTIONS_DEFAULT = 2000  # NFR-06, meta.limits.detections_default
+DETECTIONS_MAX = 5000  # NFR-06, meta.limits.detections_max
+DETECTIONS_MAX_DAYS = 7  # HD-21, meta.limits.detections_max_days
+ORDERING = ["frp desc", "acq_datetime_utc desc", "detection_id asc"]  # SEM-12, KEP-05, API-09
+DQ_FLAGS = (
+    "TI4_SATURATED",
+    "FRP_ZERO",
+    "NON_VEGETATION_TYPE",
+    "MULTI_POLYGON",
+)  # urutan enum kontrak
+
+
+def check_detection_range(f: Filters) -> None:
+    if f.days > DETECTIONS_MAX_DAYS:
+        raise ApiError(
+            422,
+            DATE_RANGE_TOO_LONG,
+            f"Rentang peta maksimum {DETECTIONS_MAX_DAYS} hari.",
+            {"max_days": DETECTIONS_MAX_DAYS, "requested_days": f.days},
+        )
+
+
+def _matches(row: DetectionRow, f: Filters) -> bool:
+    if row.satellite not in f.satellite or row.confidence_raw not in f.confidence:
+        return False
+    # SEM-05: definisi vegetasi sama dengan `veg_detection_count` (SP dan type = 0).
+    return not f.exclude_non_veg or (row.processing_level == "SP" and row.type == 0)
+
+
+def _order_key(row: DetectionRow) -> tuple[float, float, str]:
+    return (-row.frp, -row.acq_datetime_utc.timestamp(), row.detection_id)
+
+
+def _feature(row: DetectionRow) -> dict[str, object]:
+    return {
+        "type": "Feature",
+        "id": row.detection_id,
+        "geometry": {"type": "Point", "coordinates": [row.longitude, row.latitude]},
+        "properties": {
+            "acq_datetime_utc": utc_z(row.acq_datetime_utc),
+            "local_date": row.local_date.isoformat(),
+            "satellite": row.satellite,
+            "processing_level": row.processing_level,
+            "version_raw": row.version_raw,
+            "confidence_raw": row.confidence_raw,
+            "frp": row.frp,
+            "daynight": row.daynight,
+            "type": row.type,
+            "dq_flags": sorted(row.dq_flags, key=DQ_FLAGS.index),
+        },
+    }
+
+
+def get_detections(
+    repo: HotspotRepository, f: Filters, limit: int, now_utc: dt.datetime
+) -> dict[str, object]:
+    """Titik satu provinsi, rentang ≤ 7 hari lokal, paling banyak `limit` titik (FR-03, NFR-06).
+
+    Q-05 dibaca per tanggal lokal (satu partisi per hari, ≤ 7 partisi). Urutan pemotongan dihitung ulang di
+    sini dari kunci SEM-12, jadi hasilnya deterministik apa pun urutan baris dari repository. `truncated`
+    = ada titik yang cocok filter tetapi tidak dikembalikan. `total_count` dari Q-02 sesuai kontrak; pada
+    data yang konsisten (ditulis satu run ETL) nilainya sama dengan jumlah titik yang cocok.
+    """
+    assert f.province_code is not None  # dijamin route (HD-21)
+    check_detection_range(f)
+    ctx = Context.load(repo, now_utc)
+    check_exclude_non_veg(f, ctx)
+    province = ctx.provinces.get(f.province_code)
+    if province is None:
+        raise ApiError(503, SERVICE_UNAVAILABLE, "Data belum tersedia.")
+
+    matching = sorted(
+        (
+            row
+            for day in days(f.date_from, f.date_to)
+            for row in repo.read_detections(f.province_code, day)
+            if _matches(row, f)
+        ),
+        key=_order_key,
+    )
+    keep = matching[:limit]
+
+    total = 0
+    for month in months(f.date_from, f.date_to):
+        for row in repo.read_province_aggregates(month, f.date_from, f.date_to):
+            if (
+                row.province_code == f.province_code
+                and row.satellite in f.satellite
+                and row.confidence_raw in f.confidence
+            ):
+                total += _count(row, f)
+
+    partial = bool(partial_local_dates(f, ctx)) or is_future(f.date_to, ctx)
+    level = processing_level(f.date_from, f.date_to, f, ctx)
+    return {
+        "type": "FeatureCollection",
+        "features": [_feature(row) for row in keep],
+        "province": {
+            "code": f.province_code,
+            "name": province.province_name,
+            "local_tz": province.local_tz,
+        },
+        "boundary_version": province.boundary_version or ctx.boundary_version,
+        "filters": f.echo(),
+        "limit": limit,
+        "truncated": len(matching) > limit,
+        "returned_count": len(keep),
+        "total_count": total,
+        "ordering": list(ORDERING),
+        "notices": notices(f, ctx, [level], False, partial),
+        "data_updated_at": utc_z(ctx.data_updated_at),
+    }

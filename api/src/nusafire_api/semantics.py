@@ -8,14 +8,14 @@
 
 `Context` dibaca sekali per request dari Q-01 (`metadata_registry`): `sp_end_date` dan `available_from`
 per satelit (baris SOURCE, 03-data-model §2.2), `data_updated_at` dan acq terbaru per satelit (SYSTEM),
-zona waktu provinsi (PROVINCE).
+nama, zona waktu, dan versi batas provinsi (PROVINCE).
 """
 
 from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .errors import FILTER_NOT_APPLICABLE, SERVICE_UNAVAILABLE, ApiError
 from .filters import Filters
@@ -47,6 +47,8 @@ class Context:
     latest_acq: dict[str, dt.datetime | None]
     zones: dict[str, str]
     today_utc: dt.date
+    provinces: dict[str, RegistryRow] = field(default_factory=dict)  # baris PROVINCE per kode BIG
+    boundary_version: str | None = None  # baris SYSTEM
 
     @classmethod
     def load(cls, repo: HotspotRepository, now_utc: dt.datetime) -> Context:
@@ -56,13 +58,16 @@ class Context:
             # Belum ada data yang dimuat: kontrak mewajibkan `data_updated_at` (DataUpdatedAt).
             raise ApiError(503, SERVICE_UNAVAILABLE, "Data belum tersedia.")
         sources = {r.entry_key: r for r in rows if r.entry_type == ENTRY_SOURCE}
+        provinces = {r.entry_key: r for r in rows if r.entry_type == ENTRY_PROVINCE}
         return cls(
             data_updated_at=system.data_updated_at,
             sp_end={s: _sp_end(sources, s) for s in SATELLITE_TAG},
             available_from={s: _available_from(sources, s) for s in SATELLITE_TAG},
             latest_acq={"N20": system.latest_acq_n20_utc, "N21": system.latest_acq_n21_utc},
-            zones={r.entry_key: r.local_tz for r in rows if r.entry_type == ENTRY_PROVINCE},
+            zones={code: r.local_tz for code, r in provinces.items()},
             today_utc=now_utc.astimezone(dt.UTC).date(),
+            provinces=provinces,
+            boundary_version=system.boundary_version,
         )
 
     # --- Batas partisi yang dibaca ------------------------------------------------------------------

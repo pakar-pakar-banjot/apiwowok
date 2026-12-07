@@ -88,6 +88,7 @@ Aturan bersama (`filters.py`, `semantics.py`; sumber: 01-api-notes §3–§4, 01
 
 `/summary`: Q-02 per bulan dalam rentang, `daily_outside_counts` per tahun UTC (`outside_count` null bila ada `province_code`), Q-07.
 `/timeline`: satu baca Q-03. Harian ≤ 1.830 hari, bulanan ≤ 60 bulan (lebih → 422 `DATE_RANGE_TOO_LONG`); otomatis harian bila ≤ 90 hari. Bulanan memakai baris `MONTHLY` bila rentang tepat seluruh bulan, selain itu dijumlahkan dari baris `DAILY` agar total sama dengan `/summary`. Status bulanan: `INCOMPLETE` bila semua hari tidak lengkap, `PARTIAL` bila sebagian (jumlah tetap ditampilkan).
+`/detections` (GeoJSON, `application/geo+json`): `province_code` wajib, rentang ≤ 7 hari (lebih → 422 `DATE_RANGE_TOO_LONG`), `limit` 1–5000 (default 2000; di luar batas → 422, tidak dipotong). Q-05 per tanggal lokal (≤ 7 partisi), diurutkan ulang `frp` turun, `acq_datetime_utc` turun, `detection_id` naik, lalu dipotong `limit`. `truncated` = ada titik Q-05 cocok filter yang tidak dikirim; `total_count` dari Q-02 (`veg_detection_count` bila `exclude_non_veg`). Provinsi tidak ada di Q-01 → 503.
 
 ## Konfigurasi (environment)
 
