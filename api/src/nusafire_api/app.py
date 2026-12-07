@@ -18,8 +18,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import Settings
 from .errors import SERVICE_UNAVAILABLE, ApiError, install_error_handlers
 from .readiness import CassandraProbe, DriverProbe
+from .repositories import HotspotRepository
 
-API_VERSION = "1.0.0"  # = info.version openapi.yaml
+API_VERSION = "1.0.2"  # = info.version openapi.yaml (dicek test_repositories)
 log = logging.getLogger("nusafire_api.access")
 
 
@@ -31,7 +32,13 @@ def configure_logging(level: str) -> None:
     )
 
 
-def create_app(settings: Settings | None = None, probe: CassandraProbe | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    probe: CassandraProbe | None = None,
+    repository: HotspotRepository | None = None,
+) -> FastAPI:
+    """`repository`: sumber data endpoint (DI, `dependencies.get_repository`). None = belum dikonfigurasi
+    (endpoint data menjawab 503) sampai repository Cassandra tersedia (C-P6-007)."""
     settings = settings or Settings.from_env()
     probe = probe or DriverProbe(settings)
 
@@ -39,6 +46,8 @@ def create_app(settings: Settings | None = None, probe: CassandraProbe | None = 
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
         probe.close()
+        if repository is not None:
+            repository.close()
 
     app = FastAPI(
         title="NusaFire API",
@@ -50,6 +59,7 @@ def create_app(settings: Settings | None = None, probe: CassandraProbe | None = 
     )
     app.state.settings = settings
     app.state.probe = probe
+    app.state.repository = repository
 
     install_error_handlers(app)
 
