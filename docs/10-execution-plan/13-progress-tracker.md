@@ -28,12 +28,12 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
-| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 0 / 0 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **15 / 15 / 31** |
+| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 1 / 1 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **16 / 16 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 2 / 3 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **10 / 11 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 0 / 0 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **8 / 8 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 0 / 0 / 18 | 2 / 3 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **45 / 46 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 1 / 1 / 18 | 2 / 3 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **46 / 47 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
 Menunggu persetujuan manusia: C-P6-003.
@@ -82,7 +82,7 @@ Menunggu persetujuan manusia: C-P6-003.
 
 ### P5 — ETL & Cassandra Implementation
 
-- [ ] **A-P5-001** Source adapter + extractor FIRMS (kuota, retry, raw zone) · R1 · bukti: — · disetujui: —
+- [x] **A-P5-001** Source adapter + extractor FIRMS (kuota, retry, raw zone) · R1 · bukti: PR #64, branch `a/A-P5-001-firms-source-adapter`, 2026-12-07: antarmuka `SourceAdapter` (`sources/base.py`) + `FirmsAdapter` S2 (`sources/firms.py`: Area API, retry backfill 4x jeda 20/40/60 s dan poll 3x jeda 30 s, penjaga kuota `mapkey_status` batas 4.000 tunggu maks 15 menit), raw zone + manifest SHA-256 format Fase 1 (`raw_zone.py`), redaksi MAP_KEY (`redact.py`), config env (`config.py`); tanpa dependensi baru. `uv run --locked pytest` → 127 passed tanpa jaringan (transport tiruan + fixture `no_network` yang memblokir socket; API FIRMS tidak dipanggil). MAP_KEY tidak muncul di log: `tests/test_map_key_never_logged.py` 10 skenario lulus, uji mutasi (redaksi dimatikan) → 10 gagal sesuai harapan. `pre-commit run --all-files` → exit 0; `task.py scope` → OK. Keputusan implementasi R1 (Lanang, 2026-12-07, sesi Claude Code): file poll tanpa baris manifest dicatat dengan waktu dari nama filenya (bukan mtime); bila `mapkey_status` tidak terbaca, request data tetap dikirim tanpa cek kuota. Keduanya ditulis ke 03-etl-spec §6 dan §11 langsung tanpa CR atas permintaan R1 (pemilik spesifikasi), versi tetap 1.2.0 · disetujui: Abigail (R4), 2026-12-07, WA; dicatat Lanang (R1)
 - [ ] **A-P5-002** Parsing & validasi + rejected records · R1 · bukti: — · disetujui: —
 - [ ] **A-P5-003** Normalisasi waktu & atribut · R1 · bukti: — · disetujui: —
 - [ ] **A-P5-004** Pengayaan spasial (provinsi, status luar provinsi) · R1 · bukti: — · disetujui: —
