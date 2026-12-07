@@ -156,7 +156,10 @@ class CoverageRow:
 
 @dataclass(frozen=True)
 class IngestRunRow:
-    """`ingest_runs` (Q-08), kolom yang dibutuhkan skema `Run`/`PipelineStatus`."""
+    """`ingest_runs` (Q-08): semua 28 kolom SELECT Q-08 (03-data-model §3).
+
+    Skema `Run` di openapi.yaml hanya memakai sebagian; sisanya untuk log/diagnosis dan tidak dikirim ke klien.
+    """
 
     run_id: str
     started_at_utc: dt.datetime
@@ -178,4 +181,11 @@ class IngestRunRow:
     rejected_count: int
     rejected_by_reason: Mapping[str, int] = field(default_factory=dict)
     duplicate_rows: int = 0
+    duplicate_conflicts: int = 0
     latest_acq_datetime_utc: dt.datetime | None = None
+    fetched_from: str | None = None
+    tx_cost: int | None = None
+    source_file: str | None = None
+    source_file_sha256: str | None = None
+    boundary_version: str | None = None
+    pipeline_version: str | None = None

@@ -9,6 +9,7 @@ partisi yang sama seperti query Cassandra. Perakitan di sini sengaja minimal; lo
 from __future__ import annotations
 
 import datetime as dt
+import inspect
 
 import pytest
 from fastapi.testclient import TestClient
@@ -39,6 +40,13 @@ def ts(text: str | None) -> dt.datetime | None:
 
 def test_fake_memenuhi_antarmuka(fake_repository):
     assert isinstance(fake_repository, HotspotRepository)
+    # runtime_checkable hanya memeriksa nama; bandingkan juga parameter dan anotasinya.
+    for name, member in inspect.getmembers(HotspotRepository, inspect.isfunction):
+        if name.startswith("_"):
+            continue
+        assert inspect.signature(getattr(InMemoryRepository, name)) == inspect.signature(member), (
+            name
+        )
 
 
 def test_api_version_sama_dengan_kontrak(contract):
@@ -138,18 +146,124 @@ def test_baca_hanya_satu_partisi(fake_repository):
     assert repo.calls[-1] == ("read_detections", ("93", D("2026-08-03")))
 
 
-def test_urutan_clustering(fake_repository):
+def test_urutan_clustering(fake_repository, canonical_events, provinces):
+    # Lewat metode baca publik (bukan atribut fake), supaya test ini bisa dipakai ulang untuk Cassandra.
     repo = fake_repository
-    for rows in repo.detections.values():
-        keys = [(-r.frp, -r.acq_datetime_utc.timestamp(), r.detection_id) for r in rows]
-        assert keys == sorted(keys)  # KEP-05
-    for rows in repo.province_aggregates.values():
-        keys = [(r.local_date, r.province_code, r.satellite, r.confidence_raw) for r in rows]
-        assert keys == sorted(keys)
-    reg = repo.read_registry()
-    assert [(r.entry_type, r.entry_key) for r in reg] == sorted(
-        (r.entry_type, r.entry_key) for r in reg
+    whole = (D("2023-01-01"), D("2026-12-31"))
+    months = sorted({e["local_date"][:7] for e in canonical_events if e["local_date"]})
+    checks = {
+        "registry": (repo.read_registry(), lambda r: (r.entry_type, r.entry_key)),
+        "province_aggregates": (
+            [r for m in months for r in repo.read_province_aggregates(m, *whole)],
+            lambda r: (r.local_date, r.province_code, r.satellite, r.confidence_raw),
+        ),
+        "frp_histogram": (
+            [r for m in months for r in repo.read_frp_histogram(m, *whole)],
+            lambda r: (r.local_date, r.province_code, r.satellite, r.confidence_raw, r.frp_bin),
+        ),
+        "timeline": (
+            repo.read_timeline("NATIONAL", "DAILY", *whole),
+            lambda r: (r.period_start, r.satellite, r.confidence_raw),
+        ),
+        "outside_counts": (
+            [r for y in (2023, 2026) for r in repo.read_outside_counts(y, *whole)],
+            lambda r: (r.source_acq_date_utc, r.satellite, r.confidence_raw),
+        ),
+    }
+    detections = [
+        repo.read_detections(code, day)
+        for code, day in {
+            (e["province_code"], D(e["local_date"]))
+            for e in canonical_events
+            if e["region_status"] == "INSIDE"
+        }
+    ]
+    checks["detections"] = (
+        [r for rows in detections for r in rows],
+        None,
     )
+    for name, (rows, key) in checks.items():
+        assert len(rows) > 1, name  # urutan baru teruji bila ada > 1 baris
+        if key is not None:
+            assert [key(r) for r in rows] == sorted(key(r) for r in rows), name
+    for rows in detections:  # KEP-05 per partisi
+        keys = [(-r.frp, -r.acq_datetime_utc.timestamp(), r.detection_id) for r in rows]
+        assert keys == sorted(keys)
+    assert any(len(rows) > 1 for rows in detections)
+
+    coverage = [
+        CoverageRow(D("2026-08-05"), "N21", "INCOMPLETE_DAY", None, None),
+        CoverageRow(D("2026-08-03"), "N20", "INCOMPLETE_DAY", None, None),
+        CoverageRow(D("2026-08-05"), "N20", "INCOMPLETE_DAY", None, None),
+    ]
+    rows = InMemoryRepository.from_canonical_events(
+        canonical_events, provinces, coverage=coverage
+    ).read_incomplete_days(2026, *whole)
+    assert [(r.acq_date_utc, r.satellite) for r in rows] == sorted(
+        (c.acq_date_utc, c.satellite) for c in coverage
+    )
+
+
+def _assert_range_filter(full: list, narrow: list, day, a: dt.date, b: dt.date) -> None:
+    """`narrow` = baris `full` dalam [a, b]; `full` harus punya baris di luar rentang (bukan vakum)."""
+    assert any(not a <= day(r) <= b for r in full)
+    assert narrow and narrow == [r for r in full if a <= day(r) <= b]
+
+
+def test_filter_rentang_di_setiap_metode(fake_repository, canonical_events, provinces):
+    repo = fake_repository
+    a, b = DATE_FROM, D("2026-08-02")
+    year = (D("2026-01-01"), D("2026-12-31"))
+    _assert_range_filter(
+        repo.read_timeline("NATIONAL", "DAILY", *year),
+        repo.read_timeline("NATIONAL", "DAILY", a, b),
+        lambda r: r.period_start,
+        a,
+        b,
+    )
+    _assert_range_filter(
+        repo.read_province_aggregates("2026-08", *year),
+        repo.read_province_aggregates("2026-08", a, b),
+        lambda r: r.local_date,
+        a,
+        b,
+    )
+    _assert_range_filter(
+        repo.read_frp_histogram("2026-08", *year),
+        repo.read_frp_histogram("2026-08", a, b),
+        lambda r: r.local_date,
+        a,
+        b,
+    )
+    _assert_range_filter(
+        repo.read_outside_counts(2023, D("2023-01-01"), D("2023-12-31")),
+        repo.read_outside_counts(2023, D("2023-01-01"), D("2023-01-31")),
+        lambda r: r.source_acq_date_utc,
+        D("2023-01-01"),
+        D("2023-01-31"),
+    )
+    coverage = [
+        CoverageRow(D("2026-08-03"), "N20", "INCOMPLETE_DAY", None, None),
+        CoverageRow(D("2026-09-01"), "N20", "INCOMPLETE_DAY", None, None),
+    ]
+    cov = InMemoryRepository.from_canonical_events(canonical_events, provinces, coverage=coverage)
+    _assert_range_filter(
+        cov.read_incomplete_days(2026, *year),
+        cov.read_incomplete_days(2026, D("2026-08-01"), D("2026-08-31")),
+        lambda r: r.acq_date_utc,
+        D("2026-08-01"),
+        D("2026-08-31"),
+    )
+
+
+def test_partisi_lain_tidak_ikut(fake_repository):
+    # Partition key menentukan isi; rentang tanggal yang cocok di partisi lain tidak boleh terbaca.
+    repo = fake_repository
+    assert repo.read_frp_histogram("2026-07", DATE_FROM, DATE_TO) == []
+    assert repo.read_outside_counts(2025, D("2026-01-01"), D("2026-12-31")) == []
+    # MONTHLY berkunci awal bulan: rentang 2..7 Agustus tidak memuat period_start 2026-08-01.
+    assert repo.read_timeline("93", "MONTHLY", D("2026-08-02"), DATE_TO) == []
+    assert repo.read_timeline("NATIONAL", "MONTHLY", D("2026-08-01"), D("2026-08-01"))
 
 
 def test_ingest_runs_terbaru_dulu_dan_limit(fake_repository):

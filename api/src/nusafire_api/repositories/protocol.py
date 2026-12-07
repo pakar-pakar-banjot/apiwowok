@@ -21,6 +21,10 @@ lapisan layanan endpoint (C-P6-003…C-P6-006):
 | get_detections        | read_detections (Q-05), read_province_aggregates (Q-02)             |
 | get_frp_distribution  | read_frp_histogram (Q-06)                                           |
 | get_pipeline_status   | read_ingest_runs (Q-08), read_registry (Q-01)                       |
+
+Catatan C-P6-005: `DetectionCollection` mewajibkan `province` dan `data_updated_at`, yang pada partisi Q-05
+kosong hanya tersedia di `metadata_registry`; `get_detections` kemungkinan perlu `read_registry` (Q-01) juga,
+padahal `x-query` operasinya baru `[Q-05, Q-02]`. Diputuskan di C-P6-005 (review PR #63).
 """
 
 from __future__ import annotations
