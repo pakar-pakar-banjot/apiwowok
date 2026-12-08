@@ -188,6 +188,30 @@ def fake_repository(canonical_events, provinces) -> InMemoryRepository:
 
 
 @pytest.fixture
+def repo_with(canonical_events, provinces):
+    """Fake dengan baris cakupan (Q-07) tambahan: repo_with([CoverageRow(...)])."""
+
+    def build(coverage=()) -> InMemoryRepository:
+        return InMemoryRepository.from_canonical_events(
+            canonical_events, provinces, sources=SOURCE_ROWS, coverage=coverage, runs=RUN_ROWS
+        )
+
+    return build
+
+
+@pytest.fixture
+def repo_from(provinces):
+    """Fake dari event canonical buatan test (baris SOURCE dan run sama dengan fake_repository)."""
+
+    def build(events) -> InMemoryRepository:
+        return InMemoryRepository.from_canonical_events(
+            events, provinces, sources=SOURCE_ROWS, runs=RUN_ROWS
+        )
+
+    return build
+
+
+@pytest.fixture
 def example(contract):
     """Nilai contoh bernama di openapi.yaml: example("summary")."""
 

@@ -6,6 +6,11 @@ MIGRATIONS_DIR="${SCRIPT_DIR}/../migrations"
 CASSANDRA_CONTAINER="${CASSANDRA_CONTAINER:-nusafire-cassandra-1}"
 CASSANDRA_KEYSPACE="${CASSANDRA_KEYSPACE:-nusafire_dev}"
 
+if ! [[ "${CASSANDRA_KEYSPACE}" =~ ^[a-z_][a-z0-9_]*$ ]]; then
+  echo "ERROR: Invalid CASSANDRA_KEYSPACE '${CASSANDRA_KEYSPACE}' (must match ^[a-z_][a-z0-9_]*$)." >&2
+  exit 1
+fi
+
 "${SCRIPT_DIR}/wait-for-cassandra.sh"
 
 # Ensure dev keyspace exists when targeting default nusafire_dev (idempotent IF NOT EXISTS)

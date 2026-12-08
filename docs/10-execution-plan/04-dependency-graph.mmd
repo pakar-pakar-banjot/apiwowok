@@ -65,7 +65,7 @@ flowchart LR
   end
   subgraph P5["P5 ETL & Cassandra Implementation"]
     direction TB
-    A_P5_001["A-P5-001 ▶<br/>Source adapter + extractor FIRMS (kuot"]:::rA
+    A_P5_001["A-P5-001 ✅<br/>Source adapter + extractor FIRMS (kuot"]:::rA
     A_P5_002["A-P5-002 ▶<br/>Parsing & validasi + rejected records"]:::rA
     A_P5_003["A-P5-003 ⛔<br/>Normalisasi waktu & atribut"]:::rA
     A_P5_004["A-P5-004 ▶<br/>Pengayaan spasial (provinsi, status lu"]:::rA
@@ -89,9 +89,9 @@ flowchart LR
     direction TB
     C_P6_001["C-P6-001 ✅<br/>Skeleton FastAPI (config, health, logg"]:::rC
     C_P6_002["C-P6-002 ✅<br/>Interface repository + fake dari conto"]:::rC
-    C_P6_003["C-P6-003 ▶<br/>Endpoint ringkasan + timeline"]:::rC
-    C_P6_004["C-P6-004 ▶<br/>Endpoint ranking + detail provinsi"]:::rC
-    C_P6_005["C-P6-005 ▶<br/>Endpoint titik peta (terbatas)"]:::rC
+    C_P6_003["C-P6-003 ✅<br/>Endpoint ringkasan + timeline"]:::rC
+    C_P6_004["C-P6-004 ✅<br/>Endpoint ranking + detail provinsi"]:::rC
+    C_P6_005["C-P6-005 ✅<br/>Endpoint titik peta (terbatas)"]:::rC
     C_P6_006["C-P6-006 ⛔<br/>Endpoint status pipeline & kesegaran d"]:::rC
     C_P6_007["C-P6-007 ⛔<br/>Repository Cassandra nyata"]:::rC
     C_P6_008["C-P6-008 ⛔<br/>Test API (unit, kontrak, integrasi)"]:::rC

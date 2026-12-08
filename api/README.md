@@ -10,9 +10,10 @@ Backend **read-only** (FastAPI) di atas Cassandra. Kontrak bentuk data: [`docs/0
 |---|---|---|
 | C-P6-001 | Skeleton: konfigurasi env, `/health`, `/ready` (cek Cassandra), skema error seragam, CORS, access log, Dockerfile | ada |
 | C-P6-002 | Antarmuka repository per Q-xx, fake in-memory dari sampel canonical, dependency injection | ada |
-| C-P6-003 … C-P6-010 | Endpoint `/api/v1/*`, repository Cassandra (C-P6-007), test integrasi | belum |
+| C-P6-003 | `GET /api/v1/summary`, `GET /api/v1/timeline` | ada |
+| C-P6-004 … C-P6-010 | Endpoint lain, repository Cassandra (C-P6-007), test integrasi | belum |
 
-Belum ada endpoint `/api/v1/*`; semua path selain `/health` dan `/ready` menjawab 404 dengan skema error.
+Endpoint data yang belum dibuat menjawab 404 dengan skema error. Sampai repository Cassandra tersedia (C-P6-007), endpoint data menjawab 503 bila aplikasi dijalankan tanpa repository.
 
 ## Struktur
 
@@ -28,7 +29,11 @@ api/
 │   │   ├── protocol.py         # HotspotRepository: 1 metode = 1 prepared statement Q-01…Q-08
 │   │   ├── rows.py             # dataclass baris per tabel schema-v1.cql, 8 bin FRP
 │   │   └── fake.py             # InMemoryRepository (+ from_canonical_events)
-│   ├── dependencies.py         # get_repository / alias Repository untuk Depends
+│   ├── dependencies.py         # get_repository / Repository, get_now / Now (jam server, bisa diganti di test)
+│   ├── filters.py              # parsing + validasi parameter query (422 sesuai kontrak)
+│   ├── semantics.py            # SEM-03/05/06/07/08: label produk, exclude_non_veg, tidak lengkap/sebagian, notices
+│   ├── services.py             # get_summary, get_timeline (x-repository-method) dari metode read_*
+│   ├── routes.py               # router /api/v1
 │   ├── app.py                  # create_app(): CORS, request id, access log, /health, /ready
 │   └── __main__.py             # python -m nusafire_api
 └── tests/                      # pytest + contract test terhadap openapi.yaml
@@ -69,6 +74,23 @@ def handler(repo: Repository): ...
 ```
 
 Sumbernya `create_app(repository=...)`. Tanpa repository, endpoint data menjawab 503 `SERVICE_UNAVAILABLE` sampai repository Cassandra tersedia (C-P6-007). Di test: fixture `fake_repository` (26 sampel canonical yang sama dengan contoh `openapi.yaml`) atau `app.dependency_overrides[get_repository]`. `tests/test_repositories.py` merakit ulang angka setiap contoh respons `openapi.yaml` hanya dari metode repository.
+
+## Endpoint data
+
+Aturan bersama (`filters.py`, `semantics.py`; sumber: 01-api-notes §3–§4, 01-data-semantics):
+
+- Parameter dibaca manual: nama tidak dikenal, parameter berulang, format tanggal selain `YYYY-MM-DD`, nilai di luar enum, atau `date_from > date_to` → 422 `VALIDATION_ERROR` dengan `details.parameter`. Nilai masukan tidak dipantulkan ke respons.
+- `filters` menggemakan filter efektif dengan urutan kanonis (`N20,N21`; `l,n,h`).
+- Setiap request membaca Q-01 sekali untuk `data_updated_at`, `sp_end_date`/`available_from` per satelit (baris SOURCE), acq terbaru per satelit, dan zona provinsi. Tanpa baris SYSTEM → 503.
+- Rentang dipotong ke [awal ketersediaan satelit, hari ini UTC + 1] sebelum membaca partisi, jadi rentang sangat lebar tetap membaca ≤ ±47 partisi bulan.
+- `exclude_non_veg=true` hanya bila semua tanggal UTC `date_from − 1 … date_to` ≤ `sp_end_date` tiap satelit terpilih; selain itu 422 `FILTER_NOT_APPLICABLE`.
+- Tanggal lokal tidak lengkap = tanggal UTC `INCOMPLETE_DAY` (Q-07) atau sehari sesudahnya, untuk satelit terpilih. "Sebagian" = tanggal lokal ≥ tanggal acq terbaru (zona provinsi; nasional memakai WIB). Tanggal setelah hari ini UTC + 1 ditandai `PARTIAL` di timeline.
+
+`/summary`: Q-02 per bulan dalam rentang, `daily_outside_counts` per tahun UTC (`outside_count` null bila ada `province_code`), Q-07.
+`/timeline`: satu baca Q-03. Harian ≤ 1.830 hari, bulanan ≤ 60 bulan (lebih → 422 `DATE_RANGE_TOO_LONG`); otomatis harian bila ≤ 90 hari. Bulanan memakai baris `MONTHLY` bila rentang tepat seluruh bulan, selain itu dijumlahkan dari baris `DAILY` agar total sama dengan `/summary`. Status bulanan: `INCOMPLETE` bila semua hari tidak lengkap, `PARTIAL` bila sebagian (jumlah tetap ditampilkan).
+`/provinces/ranking`: Q-04 (partisi Q-02 yang sama, satu per bulan lokal) untuk semua provinsi; hanya 38 kode BIG yang dihitung, jadi deteksi OUTSIDE/wilayah khusus tidak pernah masuk (OQ-11, DQ-07). Jumlah absolut menurun, imbang → `province_code` menaik (SEM-11), hanya provinsi dengan ≥ 1 deteksi; `limit` 1–38 (default 10, di luar batas → 422); `truncated` = `provinces_with_detections > limit`. `province_code` di query → 422 (parameter tak dikenal).
+`/provinces/{code}`: kode di luar 38 kode BIG → 404 `NOT_FOUND` (`details.parameter = code`, nilai tidak dipantulkan). Ringkasan sama dengan `/summary?province_code=` (Q-02 + Q-07, tanggal sebagian memakai zona provinsi) plus `rank` dari agregat dan aturan yang sama dengan ranking (`null` bila 0 deteksi). Provinsi tidak ada di Q-01 → 503.
+`/detections` (GeoJSON, `application/geo+json`): `province_code` wajib, rentang ≤ 7 hari (lebih → 422 `DATE_RANGE_TOO_LONG`), `limit` 1–5000 (default 2000; di luar batas → 422, tidak dipotong). Q-05 per tanggal lokal (≤ 7 partisi), diurutkan ulang `frp` turun, `acq_datetime_utc` turun, `detection_id` naik, lalu dipotong `limit`. `truncated` = ada titik Q-05 cocok filter yang tidak dikirim; `total_count` dari Q-02 (`veg_detection_count` bila `exclude_non_veg`). Provinsi tidak ada di Q-01 → 503.
 
 ## Konfigurasi (environment)
 
