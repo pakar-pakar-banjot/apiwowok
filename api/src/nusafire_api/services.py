@@ -1,6 +1,7 @@
 """Layanan per endpoint (`x-repository-method` di openapi.yaml) yang merakit respons dari metode `read_*`.
 
 C-P6-003: `get_summary` (Q-02 + `daily_outside_counts` + Q-07) dan `get_timeline` (Q-03 + Q-07).
+C-P6-004: `get_province_ranking` (Q-04) dan `get_province_detail` (Q-02 + Q-07).
 C-P6-005: `get_detections` (Q-05 + Q-02). Semuanya juga membaca Q-01 sekali (`Context`) untuk
 `data_updated_at`, `sp_end_date`, acq terbaru, dan data provinsi (CR-10).
 """
@@ -12,8 +13,8 @@ import datetime as dt
 from collections import defaultdict
 
 from .errors import DATE_RANGE_TOO_LONG, SERVICE_UNAVAILABLE, ApiError
-from .filters import CONFIDENCES, Filters
-from .repositories import HotspotRepository
+from .filters import CONFIDENCES, PROVINCE_CODES, Filters
+from .repositories import HotspotRepository, RegistryRow
 from .repositories.rows import DAILY, MONTHLY, SCOPE_NATIONAL, DetectionRow
 from .semantics import (
     Context,
@@ -44,24 +45,55 @@ def _dates(values: set[dt.date]) -> list[str]:
 # --- /api/v1/summary -------------------------------------------------------------------------------
 
 
+def _province_counts(
+    repo: HotspotRepository, f: Filters, ctx: Context
+) -> dict[str, dict[str, int]]:
+    """Jumlah per provinsi per confidence dari `daily_province_aggregates` (Q-02 = Q-04), satu partisi
+    per bulan lokal dalam jendela data, untuk satelit/confidence/tipe terpilih dan **semua** provinsi.
+
+    Hanya 38 kode BIG yang dihitung: deteksi wilayah khusus (OUTSIDE, OQ-11, DQ-07) tidak pernah masuk
+    agregat atau ranking provinsi, walau ada baris dengan kode lain di tabel."""
+    counts: dict[str, dict[str, int]] = {}
+    window = ctx.data_window(f.date_from, f.date_to)
+    if window is None:
+        return counts
+    for month in months(*window):
+        for row in repo.read_province_aggregates(month, *window):
+            if (
+                row.province_code in PROVINCE_CODES
+                and row.satellite in f.satellite
+                and row.confidence_raw in f.confidence
+            ):
+                by_conf = counts.setdefault(row.province_code, dict.fromkeys(CONFIDENCES, 0))
+                by_conf[row.confidence_raw] += _count(row, f)
+    return counts
+
+
+def _ranked(counts: dict[str, dict[str, int]]) -> list[tuple[str, int]]:
+    """SEM-11: provinsi dengan ≥ 1 deteksi, jumlah absolut menurun, imbang → kode menaik (AC-06.3)."""
+    totals = ((code, sum(by_conf.values())) for code, by_conf in counts.items())
+    return sorted(((c, n) for c, n in totals if n > 0), key=lambda cn: (-cn[1], cn[0]))
+
+
+def _province_row(ctx: Context, code: str) -> RegistryRow:
+    row = ctx.provinces.get(code)
+    if row is None or row.province_name is None:
+        # Nama/zona provinsi wajib di respons dan hanya ada di Q-01 (baris PROVINCE).
+        raise ApiError(503, SERVICE_UNAVAILABLE, "Data belum tersedia.")
+    return row
+
+
 def get_summary(repo: HotspotRepository, f: Filters, now_utc: dt.datetime) -> dict[str, object]:
     ctx = Context.load(repo, now_utc)
     check_exclude_non_veg(f, ctx)
 
     by_conf = dict.fromkeys(CONFIDENCES, 0)
-    per_province: dict[str, int] = defaultdict(int)
-    window = ctx.data_window(f.date_from, f.date_to)
-    if window is not None:
-        for month in months(*window):
-            for row in repo.read_province_aggregates(month, *window):
-                if (
-                    row.satellite in f.satellite
-                    and row.confidence_raw in f.confidence
-                    and f.province_code in (None, row.province_code)
-                ):
-                    n = _count(row, f)
-                    by_conf[row.confidence_raw] += n
-                    per_province[row.province_code] += n
+    active = 0
+    for code, conf in _province_counts(repo, f, ctx).items():
+        if f.province_code in (None, code):
+            for c, n in conf.items():
+                by_conf[c] += n
+            active += sum(conf.values()) > 0
 
     outside = None if f.province_code else _outside_count(repo, f, ctx)
     incomplete = incomplete_local_dates(repo, f, ctx)
@@ -71,7 +103,7 @@ def get_summary(repo: HotspotRepository, f: Filters, now_utc: dt.datetime) -> di
     return {
         "filters": f.echo(),
         "total_detections": sum(by_conf.values()),
-        "active_provinces": sum(1 for n in per_province.values() if n > 0),
+        "active_provinces": active,
         "by_confidence": by_conf,
         "outside_count": outside,
         "incomplete_dates": _dates(incomplete),
@@ -92,6 +124,83 @@ def _outside_count(repo: HotspotRepository, f: Filters, ctx: Context) -> int:
             if row.satellite in f.satellite and row.confidence_raw in f.confidence:
                 total += row.veg_outside_count if f.exclude_non_veg else row.outside_count
     return total
+
+
+# --- /api/v1/provinces/ranking & /api/v1/provinces/{code} ----------------------------------------
+
+RANKING_DEFAULT = 10  # openapi getProvinceRanking.limit default
+RANKING_MAX = 38  # meta.limits.ranking_max
+
+
+def get_province_ranking(
+    repo: HotspotRepository, f: Filters, limit: int, now_utc: dt.datetime
+) -> dict[str, object]:
+    """Top-`limit` provinsi (FR-06, SEM-11). Q-04 = partisi `daily_province_aggregates` yang sama dengan
+    Q-02; OUTSIDE tidak ikut. `truncated` = ada provinsi berdeteksi di luar `limit`."""
+    assert f.province_code is None  # ranking selalu nasional (parameter tidak diterima route)
+    ctx = Context.load(repo, now_utc)
+    check_exclude_non_veg(f, ctx)
+    ranked = _ranked(_province_counts(repo, f, ctx))
+    items = [
+        {
+            "rank": i,
+            "province_code": code,
+            "province_name": _province_row(ctx, code).province_name,
+            "count": n,
+        }
+        for i, (code, n) in enumerate(ranked[:limit], start=1)
+    ]
+    # Tanpa Q-07 (x-query [Q-04, Q-01], skema tanpa incomplete_dates): tidak ada notice INCOMPLETE_DAYS.
+    partial = bool(partial_local_dates(f, ctx)) or is_future(f.date_to, ctx)
+    level = processing_level(f.date_from, f.date_to, f, ctx)
+    return {
+        "filters": f.echo(),
+        "items": items,
+        "limit": limit,
+        "truncated": len(ranked) > limit,
+        "provinces_with_detections": len(ranked),
+        "notices": notices(f, ctx, [level], False, partial),
+        "data_updated_at": utc_z(ctx.data_updated_at),
+    }
+
+
+def get_province_detail(
+    repo: HotspotRepository, f: Filters, now_utc: dt.datetime
+) -> dict[str, object]:
+    """Ringkasan satu provinsi + peringkatnya di antara 38 provinsi untuk filter yang sama (FR-12).
+
+    `rank` dihitung dari partisi Q-02 yang sama dan aturan yang sama dengan `/provinces/ranking`, jadi
+    nilainya selalu sama dengan item ranking provinsi itu; `null` bila provinsi tanpa deteksi."""
+    assert f.province_code is not None  # kode dari path, sudah divalidasi route
+    ctx = Context.load(repo, now_utc)
+    check_exclude_non_veg(f, ctx)
+    province = _province_row(ctx, f.province_code)
+    counts = _province_counts(repo, f, ctx)
+    by_conf = counts.get(f.province_code, dict.fromkeys(CONFIDENCES, 0))
+    rank = next(
+        (i for i, (code, _) in enumerate(_ranked(counts), start=1) if code == f.province_code),
+        None,
+    )
+
+    incomplete = incomplete_local_dates(repo, f, ctx)
+    partial = partial_local_dates(f, ctx) - incomplete
+    level = processing_level(f.date_from, f.date_to, f, ctx)
+    has_partial = bool(partial) or is_future(f.date_to, ctx)
+    return {
+        "province": {
+            "code": f.province_code,
+            "name": province.province_name,
+            "local_tz": province.local_tz,
+        },
+        "filters": f.echo(),
+        "total_detections": sum(by_conf.values()),
+        "by_confidence": by_conf,
+        "rank": rank,
+        "incomplete_dates": _dates(incomplete),
+        "partial_dates": _dates(partial),
+        "notices": notices(f, ctx, [level], bool(incomplete), has_partial),
+        "data_updated_at": utc_z(ctx.data_updated_at),
+    }
 
 
 # --- /api/v1/timeline ------------------------------------------------------------------------------
