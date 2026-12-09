@@ -1,7 +1,8 @@
 """NASA FIRMS adapter: S1 plan, S2 fetch, S3 file validation (03-etl-spec §3-§5, ETL-02/03/04/08).
 
-A-P5-001 implements S2: Area API request, retry, quota guard (ETL-08), raw zone + SHA-256 manifest. The plan
-(S1) comes with the modes (A-P5-006/007) and the file validation (S3) with the parser (A-P5-002).
+A-P5-001 implements S2: Area API request, retry, quota guard (ETL-08), raw zone + SHA-256 manifest. A-P5-002
+adds S3: the parser and the file rules live in ``validate/file.py``. The plan (S1) comes with the modes
+(A-P5-006/007).
 
 The MAP_KEY is part of the request URL. It is only ever handed to the transport; every log line, error detail
 and stored text passes through the redactor first.
@@ -23,9 +24,11 @@ from nusafire_pipeline.config import DEFAULT_QUOTA_SOFT_LIMIT, ConfigError
 from nusafire_pipeline.raw_zone import ManifestRow, RawZone, sha256_hex
 from nusafire_pipeline.redact import Redactor, Secret
 from nusafire_pipeline.sources.base import FetchError, FetchRequest, RawFile
+from nusafire_pipeline.validate.file import Bbox, ValidatedFile, validate_file
 
 BASE_URL = "https://firms.modaps.eosdis.nasa.gov"
 BBOX = "94,-11.5,141.5,6.5"  # W,S,E,N: Indonesia with margin (01-source-inventory); a code constant, not config
+BBOX_BOUNDS = Bbox.parse(BBOX)  # the same box as numbers: rows outside it are rejected (DQ-04)
 CSV_PREFIX = b"latitude"  # a FIRMS CSV starts with its header; anything else is an error message
 TX_PER_DAY = 2  # measured for this bbox: 1 day = 2 transactions (01-source-inventory, 2026-11-19)
 FETCH_TIMEOUT_SECONDS = 180
@@ -167,6 +170,14 @@ class FirmsAdapter:
             fetched_at=fetched_at,
         )
         return self._raw_file(request, row, fetched_from="API", tx_cost=cost, new=True)
+
+    # --- S3 ------------------------------------------------------------------------------------------------
+
+    def validate(self, raw_file: RawFile) -> ValidatedFile:
+        """File validation (§3): registered header of the product (DQ-01) and no row of another satellite or
+        version (DQ-15, DQ-14). Raises ``FileRejected``; the file stays in the raw zone as evidence."""
+        self._check_source(raw_file.request)
+        return validate_file(raw_file, bbox=BBOX_BOUNDS)
 
     # --- quota (ETL-08, §11) -------------------------------------------------------------------------------
 
