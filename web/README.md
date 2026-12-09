@@ -19,14 +19,14 @@ Kriteria penerimaan tugas: `npm run lint && npm test && npm run build` harus lul
 
 Tiga rute (spek UI §3): `/` Dashboard, `/bandingkan` Perbandingan periode, `/status` Status pipeline. Panel data menyusul di D-P6-002…005.
 
-| Hal         | Keterangan                                                                                                                                                                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Routing     | `react-router-dom` (`BrowserRouter` di `main.tsx`; test memakai `MemoryRouter`). Rute tidak dikenal kembali ke `/`.                                                                                                                         |
-| Pengaturan  | `getMeta` dimuat sekali (`src/meta/`). Nilai bawaan filter (rentang, satelit, confidence), daftar provinsi, dan batas diambil dari sana, tidak ditulis ulang di kode.                                                                        |
-| Filter      | `src/filters/`: state filter global tersimpan di URL dengan nama parameter yang sama dengan API (FR-G6). Nilai URL yang tidak valid diganti nilai bawaan dan ditampilkan sebagai pemberitahuan. Parameter lain di URL diabaikan (butir 10). |
-| Klien API   | `src/api/client.ts`: satu fungsi per operasi GET. Daftar parameter per operasi (`PARAMS`) menjamin parameter di luar kontrak tidak dikirim (mis. `province_code` tidak ke ranking/detail provinsi). Galat jadi `ApiError`.              |
-| Tipe        | `src/api/types.ts`: hanya field yang ada di `openapi.yaml`.                                                                                                                                                                                 |
-| Alamat API  | `VITE_API_BASE_URL` (kosong = origin yang sama). Dengan `VITE_USE_MOCK=true`, MSW menjawab permintaan ke path `/api/v1/*`.                                                                                                                  |
+| Hal        | Keterangan                                                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routing    | `react-router-dom` (`BrowserRouter` di `main.tsx`; test memakai `MemoryRouter`). Rute tidak dikenal kembali ke `/`.                                                                                                                         |
+| Pengaturan | `getMeta` dimuat sekali (`src/meta/`). Nilai bawaan filter (rentang, satelit, confidence), daftar provinsi, dan batas diambil dari sana, tidak ditulis ulang di kode.                                                                       |
+| Filter     | `src/filters/`: state filter global tersimpan di URL dengan nama parameter yang sama dengan API (FR-G6). Nilai URL yang tidak valid diganti nilai bawaan dan ditampilkan sebagai pemberitahuan. Parameter lain di URL diabaikan (butir 10). |
+| Klien API  | `src/api/client.ts`: satu fungsi per operasi GET. Daftar parameter per operasi (`PARAMS`) menjamin parameter di luar kontrak tidak dikirim (mis. `province_code` tidak ke ranking/detail provinsi). Galat jadi `ApiError`.                  |
+| Tipe       | `src/api/types.ts`: hanya field yang ada di `openapi.yaml`.                                                                                                                                                                                 |
+| Alamat API | `VITE_API_BASE_URL` (kosong = origin yang sama). Dengan `VITE_USE_MOCK=true`, MSW menjawab permintaan ke path `/api/v1/*`.                                                                                                                  |
 
 Panel memakai `useMeta()` (data `getMeta`) dan `useFilters()` (`filters`, `apiFilters` yang aman dikirim, `update`, `reset`, `adoptApplied` untuk menyinkronkan URL dengan `filters` dari respons API).
 
