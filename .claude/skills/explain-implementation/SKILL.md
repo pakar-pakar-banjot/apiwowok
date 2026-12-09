@@ -40,6 +40,16 @@ Tujuannya: manusia yang memegang tugas ini **paham dan bisa mempertanggungjawabk
    - Tidak bisa dijalankan → tulis "belum diverifikasi" beserta alasannya.
 6. **Cari titik rawan** di diff: `TODO`/`FIXME`/`XXX`, nilai hard-coded, label `ASSUMPTION`/`UNKNOWN`/`PENDING`, test yang di-skip, file di luar File tugas, dependensi baru, perubahan bentuk data/API/CQL, angka di dokumen tanpa log asal, hal yang tampak seperti secret.
 
+## Gaya penjelasan (WAJIB)
+
+Pembaca harus bisa memahami alurnya tanpa membaca file dari awal sampai akhir dan tanpa menebak konteksnya.
+
+- **Ikuti alur eksekusi, bukan urutan isi file.** Mulai dari titik masuk (siapa yang memanggil), lalu pindah ke file dan baris berikutnya sesuai urutan kode benar-benar berjalan. Sebut `file:baris` di setiap langkah supaya pembaca bisa membuka tepat di bagian itu.
+- **Satu contoh konkret dari awal sampai akhir.** Pakai nilai nyata dari kode, fixture, atau spesifikasi (nama sumber, tanggal, nama file yang terbentuk), bukan `foo`/`x`. Jalur lain (gagal, retry, mode lain) diringkas sesudah jalur utama.
+- **Jelaskan sintaks di tempat ia muncul.** Konstruksi yang asing bagi pemula (Python: decorator `@...`, `@dataclass(frozen=True)`, type hint bertingkat seperti `Callable[[str, float], X]`, method `__dunder__`, awalan `_`, `lambda`, `Protocol`, `*` di daftar parameter; juga konstruksi TypeScript/CQL yang setara) dijelaskan singkat saat pertama muncul, dengan potongan kode asli dari diff.
+- **Analogi konkret, sebagai pelengkap.** Pakai benda yang memang mirip perannya di kode (folder raw zone = lemari arsip, manifest = daftar isi lemari). Hindari analogi abstrak. Analogi tidak menggantikan penjelasan teknisnya.
+- **Simulasikan bagian yang membingungkan.** Untuk loop, perubahan state, atau objek yang dipakai di dua momen berbeda (dibuat lalu dipanggil), buat tabel `baris kode → yang terjadi → isi variabel` dengan nilai contoh.
+
 ## Format jawaban (WAJIB, bahasa Indonesia yang mudah dipahami)
 
 Tulis untuk anggota tim yang mungkin tidak mengikuti sesi `/implement`. Gunakan kalimat pendek, jelaskan setiap istilah teknis saat pertama muncul, dan sebut path file dalam `backtick`.
@@ -56,8 +66,19 @@ Branch `<branch>` · <N> file berubah · <commit / belum di-commit>
 Kelompokkan per bagian (kode, test, dokumen, konfigurasi). File di luar "File tugas" ditandai ⚠ beserta alasannya.
 
 ### Cara kerjanya
-Alur langkah demi langkah (input → proses → output), dengan satu contoh konkret
-(mis. "satu baris CSV FIRMS masuk → … → keluar sebagai …"). Bila dokumen: struktur dan isi pokok tiap bagian.
+Ikuti "Gaya penjelasan". Untuk kode, empat bagian berurutan:
+1. Gambaran besar: masalah yang diselesaikan, 2–4 kalimat.
+2. Peran tiap file: | File | Perannya dalam satu kalimat |.
+3. Siapa memanggil siapa: pohon panggilan dalam blok kode, dari titik masuk sampai I/O (jaringan, disk,
+   database), dengan `file:baris`. Tandai bagian yang belum ada atau dikerjakan tugas lain.
+4. Walkthrough satu contoh konkret (mis. "satu request FIRMS → … → file di raw zone + baris manifest"):
+   langkah bernomor sesuai urutan eksekusi, tiap langkah dengan `file:baris` dan nilai yang dibawa;
+   lalu ringkasan jalur lain.
+Perubahan kecil (satu file, sedikit baris): bagian 1–3 boleh digabung. Bila dokumen: struktur dan isi pokok tiap bagian.
+
+### Kamus sintaks (bila perlu)
+Bila banyak konstruksi bahasa yang perlu dijelaskan, kumpulkan di sini: tiap butir dengan `file:baris`,
+potongan kode asli, dan artinya dengan bahasa biasa.
 
 ### Status kriteria penerimaan
 | Kriteria (dari kartu) | Status: ✅ terbukti / ⚠ sebagian / ❌ belum / ❔ belum diverifikasi | Bukti (perintah + hasil persis, atau alasan) |
@@ -86,5 +107,11 @@ Kontrak/serah-terima yang tersentuh, siapa yang perlu diberi tahu, dan perlu CR 
 - Ada ❌/❔ atau keputusan terbuka → "Belum. Selesaikan dulu: …" (lanjutkan `/implement <ID>` setelah keputusan diambil),
   atau centang sebagian lewat `/update-tracker <ID>` (tetap `[ ]`) bila mau membuka PR draft.
 ```
+
+## Pertanyaan lanjutan
+
+- Kelompokkan jawaban per file (`### base.py`, `### firms.py`, …), urut sesuai alur. Kutip baris yang ditanyakan beserta `file:baris`.
+- Bila baris yang ditempel manusia tidak cocok dengan pertanyaannya, sebut baris yang dimaksud lalu jawab baris itu.
+- Permintaan "jelaskan file X juga": pakai pola yang sama, yaitu peran file, kelompok fungsi menurut kapan dipakai, satu contoh yang melewati file itu, dan simulasi untuk bagian yang rumit. Jangan menyalin isi file.
 
 Setelah menjawab, **STOP** dan tunggu manusia. Bila manusia mengambil keputusan di sesi ini, catat keputusannya (siapa, kapan) untuk deskripsi PR. Kalau keputusan itu menyentuh daftar STATUS §2 butir 4 atau kontrak, ingatkan bahwa keputusan tim dicatat koordinator (HD-xx) atau lewat CR.

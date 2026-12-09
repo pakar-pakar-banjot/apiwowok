@@ -31,12 +31,12 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 1 / 1 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **16 / 16 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 5 / 6 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **13 / 14 / 25** |
-| Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 0 / 1 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **8 / 9 / 23** |
+| Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 3 / 3 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **11 / 11 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 1 / 1 / 18 | 5 / 7 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **49 / 51 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 1 / 1 / 18 | 8 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **52 / 53 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
-Menunggu persetujuan manusia: C-P6-006, D-P6-001.
+Menunggu persetujuan manusia: C-P6-006.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -220,9 +220,9 @@ Menunggu persetujuan manusia: C-P6-006, D-P6-001.
 
 ### P6 — Backend & Frontend Implementation
 
-- [x] **D-P6-001** Layout, routing, state filter, klien API · R4 · bukti: branch `d/D-P6-001-layout-routing-filter-client`, 2026-12-09: `web/src/` tiga rute (`/`, `/bandingkan`, `/status`; react-router-dom ^7.18.7, dependensi baru atas izin Abigail 2026-12-09), `getMeta` sebagai sumber default, filter global SH-2 yang tersimpan di URL (nilai tidak valid → default + pemberitahuan, spek §4 butir 3, 6, 8, 10, 11), klien API bertipe `src/api/` dengan daftar parameter per operasi (ranking dan detail provinsi tanpa `province_code`; status pipeline tanpa filter). `npm run lint`, `npm run format:check`, `npm run build` lulus; `npm test` → 75 passed (52 baru: klien, filter, routing) · disetujui: —
-- [ ] **D-P6-002** Kartu KPI + timeline · R4 · bukti: — · disetujui: —
-- [ ] **D-P6-003** Ranking + drill-down provinsi · R4 · bukti: — · disetujui: —
+- [x] **D-P6-001** Layout, routing, state filter, klien API · R4 · bukti: branch `d/D-P6-001-layout-routing-filter-client`, 2026-12-09: `web/src/` tiga rute (`/`, `/bandingkan`, `/status`; react-router-dom ^7.18.7, dependensi baru atas izin Abigail 2026-12-09), `getMeta` sebagai sumber default, filter global SH-2 yang tersimpan di URL (nilai tidak valid → default + pemberitahuan, spek §4 butir 3, 6, 8, 10, 11), klien API bertipe `src/api/` dengan daftar parameter per operasi (ranking dan detail provinsi tanpa `province_code`; status pipeline tanpa filter). `npm run lint`, `npm run format:check`, `npm run build` lulus; `npm test` → 75 passed (52 baru: klien, filter, routing) · disetujui: Abigail (R4), 2026-12-09, dinyatakan langsung di sesi Claude Code; PR #70
+- [x] **D-P6-002** Kartu KPI + timeline · R4 · bukti: branch `d/D-P6-002-kpi-timeline`, 2026-12-09: `web/src/features/summary/` kartu KPI DB-1…DB-3 dan linimasa DB-4 (SVG tanpa library chart, keputusan Abigail 2026-12-09) dari `getSummary`/`getTimeline`; data tidak lengkap diarsir (bukan 0), sebagian bergaris putus, NRT/MIXED "sementara"; granularitas harian/bulanan; notice API; state memuat/kosong/galat dengan Coba lagi; format tanggal dan angka Indonesia; `useApiQuery`. `npm run lint`, `format:check`, `build` lulus; `npm test` → 106 passed (31 baru) · disetujui: Abigail (R4), 2026-12-09, dinyatakan langsung di sesi Claude Code; PR #72
+- [x] **D-P6-003** Ranking + drill-down provinsi · R4 · bukti: branch `d/D-P6-003-ranking-drilldown`, 2026-12-09: `web/src/features/ranking/` panel DB-5 dari `getProvinceRanking` dan `getProvince`: tabel peringkat urut 1, 2, 3 tanpa peringkat bersama, klik provinsi mengisi `province_code` (URL, kartu, linimasa ikut terfilter, baris tersorot), "Kembali ke nasional", peringkat provinsi di luar Top-N, `rank` null "tidak masuk peringkat", "Tampilkan semua" memakai `meta.limits.ranking_max`, state memuat/kosong/galat; ranking tidak mengirim `province_code`. `npm run lint`, `format:check`, `build` lulus; `npm test` → 117 passed (11 baru) · disetujui: Abigail (R4), 2026-12-09, dinyatakan langsung di sesi Claude Code; PR #74
 - [ ] **D-P6-004** Peta Leaflet (titik, batas, popup, notice batas) · R4 · bukti: — · disetujui: —
 - [ ] **D-P6-005** Status pipeline + kesegaran + disclaimer + atribusi · R4 · bukti: — · disetujui: —
 - [ ] **D-P6-006** State loading/empty/error + aksesibilitas dasar · R4 · bukti: — · disetujui: —

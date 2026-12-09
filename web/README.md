@@ -30,6 +30,26 @@ Tiga rute (spek UI §3): `/` Dashboard, `/bandingkan` Perbandingan periode, `/st
 
 Panel memakai `useMeta()` (data `getMeta`) dan `useFilters()` (`filters`, `apiFilters` yang aman dikirim, `update`, `reset`, `adoptApplied` untuk menyinkronkan URL dengan `filters` dari respons API).
 
+## Kartu KPI dan linimasa (D-P6-002)
+
+`src/features/summary/`: Dashboard memuat `getSummary` dan `getTimeline` untuk filter global dan menampilkan DB-1…DB-4.
+
+- Kartu: total deteksi hotspot (DB-1), provinsi dengan deteksi "x dari 38" (DB-2, hanya tampilan nasional), dan deteksi di luar provinsi (DB-3; "tidak berlaku untuk satu provinsi" bila `outside_count` null). Tanggal tidak lengkap/sebagian dari API dicatat di kartu DB-1, tidak dihitung 0.
+- Linimasa: grafik batang SVG tanpa library chart. Data tidak lengkap (`count` null) diarsir, sebagian bergaris putus-putus, dan data NRT/MIXED diberi garis "sementara" di bawah sumbu; semuanya juga ada di teks tooltip. Granularitas otomatis dari API, bisa diganti Harian/Bulanan.
+- `notices[]` dari kedua respons tampil sekali per kode. Tiap panel punya state memuat, galat (pesan API, ID permintaan, Coba lagi), dan kosong.
+- Format tanggal dan angka lokal Indonesia di `format.ts`; `useApiQuery` (`src/api/`) membatalkan permintaan lama saat filter berubah.
+- Belum dilakukan: menyinkronkan URL dengan `filters` dari respons (`adoptApplied`); itu menunggu API nyata (D-P6-007), karena mock selalu mengembalikan contoh kontrak.
+
+## Peringkat dan drill-down provinsi (D-P6-003)
+
+`src/features/ranking/`: panel DB-5 di Dashboard dari `getProvinceRanking` (dan `getProvince` untuk provinsi terpilih).
+
+- Tabel peringkat berurutan 1, 2, 3, … sesuai API (tanpa peringkat bersama), jumlah absolut, tanpa deteksi di luar provinsi.
+- Klik nama provinsi mengisi `province_code` di filter global: URL, kartu, linimasa, dan peringkat ikut terfilter; baris provinsi tersorot (`aria-current`). "Kembali ke nasional" menghapus pilihan.
+- Provinsi terpilih di luar Top-N menampilkan peringkatnya dari `getProvince`; `rank` null tampil "tidak masuk peringkat".
+- Peringkat selalu nasional: tidak mengirim `province_code` dan tidak dimuat ulang saat provinsi berganti. "Tampilkan semua provinsi" meminta `limit` sebesar `meta.limits.ranking_max`.
+- State memuat, kosong, dan galat (dengan Coba lagi) lewat `QueryState`.
+
 ## Mock API (D-P4-002)
 
 Selama backend belum ada, frontend dapat memakai mock yang **hanya berisi contoh dari `docs/03-specs/api/openapi.yaml`** (MSW). Setiap operasi GET di kontrak punya handler; isinya dibaca langsung dari kontrak, jadi tidak ada data yang disalin atau dikarang.
