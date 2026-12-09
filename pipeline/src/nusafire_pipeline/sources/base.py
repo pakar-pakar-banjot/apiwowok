@@ -9,7 +9,10 @@ produces FIRMS-column CSV in the same shape.
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
+
+if TYPE_CHECKING:  # validate/file.py imports this module, so the type is only named here
+    from nusafire_pipeline.validate.file import ValidatedFile
 
 MAX_WINDOW_DAYS = 5  # FIRMS DAY_RANGE maximum; one unit and one poll window never exceed it
 
@@ -71,7 +74,7 @@ class FetchError(Exception):
 
 
 class SourceAdapter(Protocol):
-    """S2 of a source. Both methods raise :class:`FetchError` when the file could not be obtained."""
+    """S2 and S3 of a source. The fetch methods raise :class:`FetchError` when the file could not be obtained."""
 
     source_ids: tuple[str, ...]
 
@@ -81,4 +84,8 @@ class SourceAdapter(Protocol):
 
     def fetch_poll(self, request: FetchRequest) -> RawFile:
         """Incremental poll: always asks the source; stores the response only if its content is new."""
+        ...
+
+    def validate(self, raw_file: RawFile) -> "ValidatedFile":
+        """File validation: the FIRMS-column rows of an accepted file, or ``FileRejected`` (run FAILED)."""
         ...
