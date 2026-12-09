@@ -1,6 +1,6 @@
 -- NusaFire — Spesifikasi Skema Cassandra v1 (B-P3-002)
 -- Target: Apache Cassandra 5.0.9 (ADR-001)
--- Aturan: Tanpa counter table, tanpa ALLOW FILTERING, idempoten (IF NOT EXISTS).
+-- Aturan: tanpa counter table, tanpa filter sisi server, idempoten (IF NOT EXISTS).
 -- Penggunaan: jalankan terhadap keyspace target (yang sudah dibuat oleh init-dev-keyspace.cql
 -- atau konfigurasi klaster 3 node), misalnya:
 --   cqlsh -k nusafire_dev -f docs/03-specs/database/schema-v1.cql
