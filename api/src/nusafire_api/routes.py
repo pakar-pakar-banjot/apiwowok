@@ -10,6 +10,7 @@ import dataclasses
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from starlette.datastructures import QueryParams
 
 from .dependencies import Now, Repository
 from .errors import NOT_FOUND, ApiError
@@ -25,9 +26,14 @@ from .filters import (
 from .services import (
     DETECTIONS_DEFAULT,
     DETECTIONS_MAX,
+    PIPELINE_RUNS_DEFAULT,
+    PIPELINE_RUNS_MAX,
     RANKING_DEFAULT,
     RANKING_MAX,
+    RUN_MODES,
+    RUN_STATUSES,
     get_detections,
+    get_pipeline_status,
     get_province_detail,
     get_province_ranking,
     get_summary,
@@ -91,3 +97,20 @@ def province_detail(code: str, request: Request, repo: Repository, now: Now) -> 
     reject_unknown(query, NATIONAL_PARAMS)
     filters = dataclasses.replace(parse_filters(query), province_code=code)
     return get_province_detail(repo, filters, now)
+
+
+@router.get("/pipeline/status")
+def pipeline_status(request: Request, repo: Repository, now: Now) -> dict[str, object]:
+    query = request.query_params
+    reject_unknown(query, ("limit", "mode", "status"))
+    limit = parse_limit(query, PIPELINE_RUNS_DEFAULT, PIPELINE_RUNS_MAX)
+    mode = _choice(query, "mode", RUN_MODES)
+    status = _choice(query, "status", RUN_STATUSES)
+    return get_pipeline_status(repo, limit, mode, status, now)
+
+
+def _choice(query: QueryParams, name: str, allowed: tuple[str, ...]) -> str | None:
+    value = single(query, name)
+    if value is not None and value not in allowed:
+        raise invalid(name, f"Nilai {name} tidak dikenal.", allowed=list(allowed))
+    return value

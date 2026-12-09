@@ -4,6 +4,7 @@ C-P6-003: `get_summary` (Q-02 + `daily_outside_counts` + Q-07) dan `get_timeline
 C-P6-004: `get_province_ranking` (Q-04) dan `get_province_detail` (Q-02 + Q-07).
 C-P6-005: `get_detections` (Q-05 + Q-02). Semuanya juga membaca Q-01 sekali (`Context`) untuk
 `data_updated_at`, `sp_end_date`, acq terbaru, dan data provinsi (CR-10).
+C-P6-006: `get_pipeline_status` (Q-01 baris SOURCE + Q-08), tanpa `Context` (tidak butuh baris SYSTEM).
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from collections import defaultdict
 
 from .errors import DATE_RANGE_TOO_LONG, SERVICE_UNAVAILABLE, ApiError
 from .filters import CONFIDENCES, PROVINCE_CODES, Filters
-from .repositories import HotspotRepository, RegistryRow
-from .repositories.rows import DAILY, MONTHLY, SCOPE_NATIONAL, DetectionRow
+from .repositories import HotspotRepository, IngestRunRow, RegistryRow, local_month
+from .repositories.rows import DAILY, ENTRY_SOURCE, MONTHLY, SCOPE_NATIONAL, DetectionRow
 from .semantics import (
     Context,
     check_exclude_non_veg,
@@ -430,4 +431,146 @@ def get_detections(
         "ordering": list(ORDERING),
         "notices": notices(f, ctx, [level], False, partial),
         "data_updated_at": utc_z(ctx.data_updated_at),
+    }
+
+
+# --- /api/v1/pipeline/status -------------------------------------------------------------------------
+
+PIPELINE_RUNS_DEFAULT = 20
+PIPELINE_RUNS_MAX = 100
+RUN_MODES = ("backfill", "incremental")
+RUN_STATUSES = ("SUCCESS", "NO_CHANGE", "SKIPPED", "FAILED")
+# Urutan enum `SourceStatus.source_id` di openapi.yaml.
+SOURCE_IDS = ("VIIRS_NOAA20_SP", "VIIRS_NOAA21_SP", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT")
+FRESHNESS_WARNING_HOURS = 18  # NFR-13: > 18 jam = warning
+FRESHNESS_STALE_HOURS = 30  # NFR-13: > 30 jam = stale
+DEGRADED_AFTER_FAILURES = 3  # NFR-18: ≥ 3 kegagalan berturut-turut = degraded
+# Batas LIMIT Q-08 saat `mode`/`status` disaring di memori (satu partisi bulan ±2.976 run per loop
+# poll 15 menit, 02-access-patterns Q-08, ASSUMPTION). Partisi yang mencapai batas → `truncated`.
+RUNS_FILTERED_READ_MAX = 10_000
+ERROR_DETAIL_MAX = 500  # skema Run.error_detail
+
+
+def _source_parts(source_id: str) -> tuple[str, str]:
+    """`VIIRS_NOAA20_NRT` → (`N20`, `NRT`)."""
+    _, tag, level = source_id.split("_")
+    return {"NOAA20": "N20", "NOAA21": "N21"}[tag], level
+
+
+def _freshness(latest: dt.datetime | None, now_utc: dt.datetime) -> tuple[str, float | None]:
+    """NFR-13 / API-13: umur data dari acq terbaru yang sudah dimuat terhadap waktu server."""
+    if latest is None:
+        return "unknown", None
+    age = max(now_utc - latest, dt.timedelta(0))  # acq di depan jam server dianggap umur 0
+    if age > dt.timedelta(hours=FRESHNESS_STALE_HOURS):
+        state = "stale"
+    elif age > dt.timedelta(hours=FRESHNESS_WARNING_HOURS):
+        state = "warning"
+    else:
+        state = "ok"
+    return state, round(age.total_seconds() / 3600, 2)
+
+
+def _source_status(row: RegistryRow, now_utc: dt.datetime) -> dict[str, object]:
+    satellite, level = _source_parts(row.entry_key)
+    failures = row.consecutive_failures or 0
+    freshness, age = _freshness(row.latest_acq_datetime_utc, now_utc)
+    return {
+        "source_id": row.entry_key,
+        "satellite": satellite,
+        "processing_level": level,
+        # Dihitung dari jumlah kegagalan (aturan kontrak), bukan disalin dari kolom `state`.
+        "state": "degraded" if failures >= DEGRADED_AFTER_FAILURES else "ok",
+        "freshness": freshness,
+        "last_poll_at_utc": _utc_or_none(row.last_poll_at_utc),
+        "last_success_at_utc": _utc_or_none(row.last_success_at_utc),
+        "consecutive_failures": failures,
+        "latest_acq_datetime_utc": _utc_or_none(row.latest_acq_datetime_utc),
+        "data_age_hours": age,
+    }
+
+
+def _utc_or_none(value: dt.datetime | None) -> str | None:
+    return utc_z(value) if value is not None else None
+
+
+def _run(row: IngestRunRow) -> dict[str, object]:
+    detail = row.error_detail
+    return {
+        "run_id": row.run_id,
+        "mode": row.mode,
+        "source_id": row.source_id,
+        "status": row.status,
+        "started_at_utc": utc_z(row.started_at_utc),
+        "finished_at_utc": _utc_or_none(row.finished_at_utc),
+        "window_start": row.window_start.isoformat(),
+        "window_days": row.window_days,
+        "rows_read": row.rows_read,
+        "events_loaded": row.events_loaded,
+        "outside_count": row.outside_count,
+        "rejected_count": row.rejected_count,
+        "duplicate_rows": row.duplicate_rows,
+        "rejected_by_reason": dict(sorted(row.rejected_by_reason.items())),
+        "error_code": row.error_code,
+        # Writer sudah meredaksi dan memotong ke 500 karakter (03-etl-spec §8); dipotong lagi agar
+        # respons tetap lolos skema bila baris lama melanggar.
+        "error_detail": detail[:ERROR_DETAIL_MAX] if detail is not None else None,
+        "warnings": list(row.warnings),
+    }
+
+
+def _run_months(now_utc: dt.datetime) -> tuple[str, str]:
+    """Partisi `run_month` (UTC) bulan berjalan dan bulan sebelumnya."""
+    today = now_utc.astimezone(dt.UTC).date()
+    return local_month(today), local_month(today.replace(day=1) - dt.timedelta(days=1))
+
+
+def get_pipeline_status(
+    repo: HotspotRepository,
+    limit: int,
+    mode: str | None,
+    status: str | None,
+    now_utc: dt.datetime,
+) -> dict[str, object]:
+    """FR-13, FR-14, FR-20, NFR-13, NFR-18: status per sumber (Q-01, baris SOURCE) dan run terbaru (Q-08).
+
+    Run dibaca dari partisi `run_month` bulan berjalan; partisi bulan sebelumnya hanya dibaca bila bulan
+    berjalan belum cukup (Q-08: 1–2 partisi). Run yang lebih tua dari dua bulan itu tidak ditampilkan.
+    `mode`/`status` disaring di memori dari partisi yang sama (ETL-06). `truncated` = ada run cocok yang
+    lebih lama di luar `limit`.
+
+    Tanpa run atau baris sumber sama sekali, respons tetap 200 dengan daftar kosong (AC-14.2); endpoint
+    ini tidak bergantung pada baris SYSTEM, jadi tetap bisa menunjukkan poll yang gagal sebelum ada data.
+    """
+    registry = {r.entry_key: r for r in repo.read_registry() if r.entry_type == ENTRY_SOURCE}
+    sources = [_source_status(registry[s], now_utc) for s in SOURCE_IDS if s in registry]
+
+    filtered = mode is not None or status is not None
+    matching: list[IngestRunRow] = []
+    more = False
+    for month in _run_months(now_utc):
+        read_limit = RUNS_FILTERED_READ_MAX if filtered else limit + 1 - len(matching)
+        rows = repo.read_ingest_runs(month, read_limit)
+        matching.extend(
+            r
+            for r in rows
+            if (mode is None or r.mode == mode) and (status is None or r.status == status)
+        )
+        if filtered and len(rows) >= read_limit:
+            more = True  # partisi mungkin masih memuat run cocok yang tidak terbaca
+        if len(matching) > limit or more:
+            break
+    matching.sort(key=lambda r: r.run_id)
+    matching.sort(key=lambda r: r.started_at_utc, reverse=True)  # clustering order Q-08
+
+    return {
+        "server_time_utc": utc_z(now_utc),
+        "thresholds": {
+            "warning_hours": FRESHNESS_WARNING_HOURS,
+            "stale_hours": FRESHNESS_STALE_HOURS,
+        },
+        "sources": sources,
+        "runs": [_run(r) for r in matching[:limit]],
+        "limit": limit,
+        "truncated": len(matching) > limit or more,
     }
