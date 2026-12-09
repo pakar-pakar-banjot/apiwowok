@@ -9,6 +9,9 @@ uv sync --project pipeline
 uv run --project pipeline pytest pipeline
 ```
 
+Test golden penetapan provinsi (S6) butuh snapshot batas BIG di `DATA_DIR`, yang tidak di-commit. Tanpa snapshot
+test itu dilewati (`SKIPPED`); cara menjalankannya ada di [`tests/fixtures/README.md`](tests/fixtures/README.md).
+
 Sisa dokumen ini berisi **panduan tooling Python bersama** (A-P4-002) yang berlaku untuk **semua kode Python di repo**: `pipeline/`, `api/`, `db/`,
 `deploy/`, dan skrip di `docs/`. Konfigurasinya ada di [`ruff.toml`](../ruff.toml) dan
 [`.pre-commit-config.yaml`](../.pre-commit-config.yaml).

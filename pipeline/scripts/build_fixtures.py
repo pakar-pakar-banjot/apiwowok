@@ -5,8 +5,8 @@ Usage, from the repo root (data/ lives in the main checkout):
 
 Rows: the 26 real rows chosen for the A-P3-001 samples (docs/03-specs/data/samples/canonical-events.sample.cases.csv),
 copied byte for byte with their file's header. No row is edited (R1 decision 2026-12-01: real rows only).
-Province: point-in-polygon against the full BIG snapshot (checksum verified), same even-odd algorithm and
-feature order as build_samples.py. Only the result (code, name, hit count) is written; no geometry is committed.
+Province: the pipeline's own lookup (nusafire_pipeline.region, A-P5-004) against the full BIG snapshot
+(checksum verified). Only the result (code, name, hit count) is written; no geometry is committed.
 Cross-checks: each raw file's SHA-256 equals the manifest, and every golden event's content fields equal the
 approved A-P3-001 sample event with the same detection_id.
 
@@ -25,7 +25,7 @@ import shutil
 import sys
 
 from nusafire_pipeline import canonical_event as ce
-from nusafire_pipeline.region import BOUNDARY_DIR, BOUNDARY_SHA256, BOUNDARY_VERSION
+from nusafire_pipeline.region import BOUNDARY_VERSION, BoundaryError, load_boundaries
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 FIX = REPO / "pipeline" / "tests" / "fixtures"
@@ -37,54 +37,15 @@ CASE_COLUMNS = (
 )  # fmt: skip
 
 
-def load_parts(bdir: pathlib.Path):
-    """Features in sorted file order; one part per polygon: (feature index, edges, bbox)."""
-    feats = []
-    for p in sorted(bdir.glob("*.geojson")):
-        feats += json.loads(p.read_text(encoding="utf-8"))["features"]
-    parts = []
-    for i, f in enumerate(feats):
-        g = f["geometry"]
-        for poly in g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]:
-            edges = [
-                (float(a[0]), float(a[1]), float(b[0]), float(b[1]))
-                for ring in poly
-                for a, b in zip(ring[:-1], ring[1:], strict=True)
-            ]
-            xs = [x for e in edges for x in (e[0], e[2])]
-            ys = [y for e in edges for y in (e[1], e[3])]
-            parts.append((i, edges, (min(xs), min(ys), max(xs), max(ys))))
-    return feats, parts
-
-
-def locate(lon: float, lat: float, parts) -> tuple[int, int]:
-    """(first feature index or -1, number of parts containing the point); even-odd ray casting."""
-    first, hits = -1, 0
-    for fi, edges, (x0, y0, x1, y1) in parts:
-        if not (x0 <= lon <= x1 and y0 <= lat <= y1):
-            continue
-        n = 0
-        for ax, ay, bx, by in edges:
-            if (ay > lat) != (by > lat) and lon < (bx - ax) * (lat - ay) / (by - ay) + ax:
-                n += 1
-        if n % 2:
-            hits += 1
-            if first < 0:
-                first = fi
-    return first, hits
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True, type=pathlib.Path)
     data = ap.parse_args().data_dir.resolve()
-    bdir = data / "boundaries" / BOUNDARY_DIR
 
-    h = hashlib.sha256()
-    for p in sorted(bdir.glob("*.geojson")):
-        h.update(p.read_bytes())
-    if h.hexdigest() != BOUNDARY_SHA256:
-        print(f"boundary checksum mismatch: {h.hexdigest()}", file=sys.stderr)
+    try:
+        boundaries = load_boundaries(data)  # verifies the snapshot checksum
+    except BoundaryError as exc:
+        print(exc, file=sys.stderr)
         return 1
     with open(data / "firms" / "manifest.csv", encoding="utf-8", newline="") as fh:
         manifest = {m["file"].removeprefix("raw/"): m for m in csv.DictReader(fh)}
@@ -92,7 +53,6 @@ def main() -> int:
         cases = list(csv.DictReader(fh))
     with open(SAMPLES / "canonical-events.sample.jsonl", encoding="utf-8") as fh:
         approved = {e["detection_id"]: e for e in map(json.loads, fh)}
-    feats, parts = load_parts(bdir)
 
     lines: dict[str, list[bytes]] = {}
     picked: dict[str, list[int]] = {}
@@ -127,11 +87,7 @@ def main() -> int:
         header = next(csv.reader([lines[rel][0].decode("utf-8")]))
         values = next(csv.reader([lines[rel][n - 1].decode("utf-8")]))
         row = dict(zip(header, values, strict=True))
-        fi, hits = locate(float(row["longitude"]), float(row["latitude"]), parts)
-        region = None
-        if fi >= 0:
-            props = feats[fi]["properties"]
-            region = (props["KDPPUM"], props["WADMPR"], hits)
+        region = boundaries.locate(float(row["longitude"]), float(row["latitude"]))
         m = manifest[rel]
         prov = {
             "source_file": rel,
