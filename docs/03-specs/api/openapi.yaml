@@ -5,7 +5,7 @@
 openapi: 3.1.0
 info:
   title: NusaFire API
-  version: 1.0.2
+  version: 1.0.3
   summary: API read-only deteksi hotspot VIIRS (NOAA-20/21) per provinsi Indonesia.
   description: |
     API read-only untuk dashboard NusaFire. Angka adalah **jumlah deteksi hotspot** (SEM-00), bukan jumlah
@@ -103,7 +103,7 @@ paths:
         **tanggal UTC** (`source_acq_date_utc`) dalam rentang `date_from`…`date_to`, karena deteksi OUTSIDE
         tidak punya zona provinsi (lihat 01-api-notes §4). Dengan `exclude_non_veg=true`, `outside_count`
         diambil dari `veg_outside_count` (SP, `type = 0`), sama seperti `total_detections`.
-      x-query: [Q-02, Q-07]
+      x-query: [Q-02, Q-07, Q-01]
       x-repository-method: get_summary
       parameters:
         - $ref: "#/components/parameters/DateFrom"
@@ -140,7 +140,7 @@ paths:
         (SEM-06 butir 3); `NRT`/`MIXED` = sementara.
         Rentang maksimum: harian 1.830 hari, bulanan 60 bulan; lebih dari itu → 422 (NFR-09).
         Perbandingan dua periode (FR-07) = dua panggilan endpoint ini dengan filter yang sama (SEM-10).
-      x-query: [Q-03, Q-07]
+      x-query: [Q-03, Q-07, Q-01]
       x-repository-method: get_timeline
       parameters:
         - $ref: "#/components/parameters/DateFrom"
@@ -177,7 +177,7 @@ paths:
         FR-06, FR-08–FR-10, FR-12. Q-04. Jumlah absolut (KEP-05), tanpa OUTSIDE (SEM-11), urut jumlah menurun,
         imbang diputus `province_code` menaik (AC-06.3). Hanya provinsi dengan ≥ 1 deteksi yang dicantumkan;
         `truncated = true` bila `provinces_with_detections > limit`. Path ini tetap (bukan nilai `{code}`).
-      x-query: [Q-04]
+      x-query: [Q-04, Q-01]
       x-repository-method: get_province_ranking
       parameters:
         - $ref: "#/components/parameters/DateFrom"
@@ -212,7 +212,7 @@ paths:
       description: |
         FR-12 (sorot provinsi di ranking), NFR-02. Q-02 (partisi yang sama dengan ranking; `rank` dihitung dari
         38 provinsi). Kode tidak dikenal → 404. `rank` = `null` bila provinsi tidak punya deteksi.
-      x-query: [Q-02, Q-07]
+      x-query: [Q-02, Q-07, Q-01]
       x-repository-method: get_province_detail
       parameters:
         - name: code
@@ -246,14 +246,14 @@ paths:
       operationId: getDetections
       summary: Titik deteksi satu provinsi, rentang ≤ 7 hari (GeoJSON)
       description: |
-        FR-03, FR-04, FR-24, NFR-04, NFR-06–NFR-08. Q-05 (+ Q-02 untuk `total_count`).
+        FR-03, FR-04, FR-24, NFR-04, NFR-06–NFR-08. Q-05 (+ Q-02 untuk `total_count`, Q-01 untuk `province`, `boundary_version`, `data_updated_at`).
         `province_code` wajib (HD-21; tidak ada query viewport). Rentang > 7 hari lokal → 422
         `DATE_RANGE_TOO_LONG`. Bila hasil > `limit`, titik dipilih deterministik: `frp` menurun,
         `acq_datetime_utc` menurun, `detection_id` menaik (SEM-12, KEP-05), `truncated = true`, dan
         `total_count` berisi jumlah total (dari Q-02; `veg_detection_count` bila `exclude_non_veg=true`).
         Koordinat GeoJSON = `[longitude, latitude]` nilai sumber tanpa pembulatan.
         Waktu lokal titik = `acq_datetime_utc` + offset `province.local_tz` (WIB +7, WITA +8, WIT +9).
-      x-query: [Q-05, Q-02]
+      x-query: [Q-05, Q-02, Q-01]
       x-repository-method: get_detections
       parameters:
         - $ref: "#/components/parameters/DateFrom"
@@ -294,7 +294,7 @@ paths:
         FR-11 (Should), SEM-12 butir 3. Q-06. Delapan bin tetap (B-P3-001 §4.5), batas bawah inklusif,
         satuan MW. Selalu mengembalikan 8 bin (yang kosong bernilai 0). Deteksi `FRP_ZERO` masuk bin pertama.
         FRP tidak disajikan sebagai "intensitas" atau "energi kebakaran".
-      x-query: [Q-06]
+      x-query: [Q-06, Q-01]
       x-repository-method: get_frp_distribution
       parameters:
         - $ref: "#/components/parameters/DateFrom"
