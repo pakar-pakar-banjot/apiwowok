@@ -1,6 +1,6 @@
 # web — Dashboard NusaFire (React + TypeScript + Leaflet)
 
-Kerangka frontend (tugas D-P4-001, Role D). Saat ini hanya menampilkan **peta dasar statis dengan atribusi**. Data deteksi, filter, dan disclaimer final ditambahkan di Fase 6 setelah kontrak API (`openapi.yaml`) disetujui.
+Kerangka frontend (D-P4-001), routing, filter global, dan klien API (D-P6-001), Role D. Saat ini halaman menampilkan **peta dasar statis dengan atribusi**, navigasi, dan bar filter. Panel data dan disclaimer final ditambahkan di tugas Fase 6 berikutnya.
 
 ## Perintah
 
@@ -14,6 +14,21 @@ Kerangka frontend (tugas D-P4-001, Role D). Saat ini hanya menampilkan **peta da
 | `npm run format` / `npm run format:check` | Prettier                                                       |
 
 Kriteria penerimaan tugas: `npm run lint && npm test && npm run build` harus lulus.
+
+## Kerangka aplikasi (D-P6-001)
+
+Tiga rute (spek UI §3): `/` Dashboard, `/bandingkan` Perbandingan periode, `/status` Status pipeline. Panel data menyusul di D-P6-002…005.
+
+| Hal         | Keterangan                                                                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routing     | `react-router-dom` (`BrowserRouter` di `main.tsx`; test memakai `MemoryRouter`). Rute tidak dikenal kembali ke `/`.                                                                                                                         |
+| Pengaturan  | `getMeta` dimuat sekali (`src/meta/`). Nilai bawaan filter (rentang, satelit, confidence), daftar provinsi, dan batas diambil dari sana, tidak ditulis ulang di kode.                                                                        |
+| Filter      | `src/filters/`: state filter global tersimpan di URL dengan nama parameter yang sama dengan API (FR-G6). Nilai URL yang tidak valid diganti nilai bawaan dan ditampilkan sebagai pemberitahuan. Parameter lain di URL diabaikan (butir 10). |
+| Klien API   | `src/api/client.ts`: satu fungsi per operasi GET. Daftar parameter per operasi (`PARAMS`) menjamin parameter di luar kontrak tidak dikirim (mis. `province_code` tidak ke ranking/detail provinsi). Galat jadi `ApiError`.              |
+| Tipe        | `src/api/types.ts`: hanya field yang ada di `openapi.yaml`.                                                                                                                                                                                 |
+| Alamat API  | `VITE_API_BASE_URL` (kosong = origin yang sama). Dengan `VITE_USE_MOCK=true`, MSW menjawab permintaan ke path `/api/v1/*`.                                                                                                                  |
+
+Panel memakai `useMeta()` (data `getMeta`) dan `useFilters()` (`filters`, `apiFilters` yang aman dikirim, `update`, `reset`, `adoptApplied` untuk menyinkronkan URL dengan `filters` dari respons API).
 
 ## Mock API (D-P4-002)
 

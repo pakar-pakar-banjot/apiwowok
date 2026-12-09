@@ -1,26 +1,206 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import App from './App';
 import { BASEMAP_ATTRIBUTION, BASEMAP_URL, INDONESIA_CENTER } from './constants';
+import { server } from './mocks/server';
+import { metaExample } from './test/fixtures';
 
-describe('App (D-P4-001)', () => {
-  it('menampilkan judul dan peta dasar berbahasa Indonesia', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: 'NusaFire' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Peta dasar Indonesia')).toBeInTheDocument();
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+const meta = metaExample();
+
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="url">{`${location.pathname}${location.search}`}</div>;
+}
+
+function renderApp(entry = '/') {
+  return render(
+    <MemoryRouter initialEntries={[entry]}>
+      <App />
+      <LocationProbe />
+    </MemoryRouter>,
+  );
+}
+
+const url = () => screen.getByTestId('url').textContent ?? '';
+
+describe('kerangka aplikasi (D-P6-001)', () => {
+  it('menampilkan judul, navigasi 3 halaman, dan peta dasar', async () => {
+    renderApp();
+    expect(screen.getByRole('heading', { name: 'NusaFire', level: 1 })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Halaman' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Dashboard', 'Bandingkan', 'Status']);
+    expect(await screen.findByLabelText('Peta dasar Indonesia')).toBeInTheDocument();
   });
 
-  it('menampilkan atribusi penyedia basemap (FR-G5)', () => {
-    render(<App />);
-    expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute(
+  it('menampilkan atribusi penyedia basemap (FR-G5)', async () => {
+    renderApp();
+    expect(await screen.findByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute(
       'href',
       'https://www.openstreetmap.org/copyright',
     );
   });
 
-  it('tidak memakai kata "kebakaran" di teks antarmuka (FR-G1)', () => {
-    const { container } = render(<App />);
+  it('tidak memakai kata "kebakaran" di teks antarmuka (FR-G1)', async () => {
+    const { container } = renderApp();
+    await screen.findByLabelText('Peta dasar Indonesia');
     expect(container.textContent?.toLowerCase()).not.toContain('kebakaran');
+  });
+
+  it('memuat getMeta lebih dulu dan menunjukkan status memuat', async () => {
+    renderApp();
+    expect(screen.getByText('Memuat pengaturan data…')).toBeInTheDocument();
+    await screen.findByRole('form', { name: 'Filter' });
+  });
+
+  it('galat getMeta menampilkan pesan dan tombol Coba lagi yang memuat ulang', async () => {
+    server.use(
+      http.get(
+        '*/api/v1/meta',
+        () =>
+          HttpResponse.json(
+            {
+              error: {
+                code: 'SERVICE_UNAVAILABLE',
+                message: 'Database tidak dapat dijangkau.',
+                details: {},
+                request_id: 'abc123',
+              },
+            },
+            { status: 503 },
+          ),
+        { once: true },
+      ),
+    );
+    renderApp();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Database tidak dapat dijangkau.');
+    expect(screen.getByRole('alert')).toHaveTextContent('abc123');
+    fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+    expect(await screen.findByRole('form', { name: 'Filter' })).toBeInTheDocument();
+  });
+});
+
+describe('routing', () => {
+  it.each([
+    ['/bandingkan', 'Perbandingan periode'],
+    ['/status', 'Status pipeline'],
+  ])('%s menampilkan halamannya', async (path, heading) => {
+    renderApp(path);
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+  });
+
+  it('rute tidak dikenal kembali ke Dashboard', async () => {
+    renderApp('/tidak-ada');
+    await screen.findByLabelText('Peta dasar Indonesia');
+    expect(url().startsWith('/')).toBe(true);
+    expect(url()).not.toContain('tidak-ada');
+  });
+
+  it('halaman Status tidak punya filter global; Dashboard dan Bandingkan punya', async () => {
+    renderApp('/status');
+    await screen.findByRole('heading', { name: 'Status pipeline' });
+    expect(screen.queryByRole('form', { name: 'Filter' })).not.toBeInTheDocument();
+  });
+
+  it('navigasi berpindah halaman', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByRole('link', { name: 'Status' }));
+    expect(await screen.findByRole('heading', { name: 'Status pipeline' })).toBeInTheDocument();
+    expect(url()).toBe('/status');
+  });
+});
+
+describe('filter global tercermin di URL (AC-G6.1, AC-G6.2)', () => {
+  it('membuka tautan menampilkan nilai filter yang sama', async () => {
+    renderApp(
+      '/?date_from=2026-08-01&date_to=2026-08-07&province_code=14&satellite=N20,N21&confidence=h',
+    );
+    await screen.findByRole('form', { name: 'Filter' });
+    expect(screen.getByLabelText('Dari')).toHaveValue('2026-08-01');
+    expect(screen.getByLabelText('Sampai')).toHaveValue('2026-08-07');
+    expect(screen.getByLabelText('Provinsi')).toHaveValue('14');
+    expect(screen.getByLabelText('Keduanya')).toBeChecked();
+    expect(screen.getByLabelText('high')).toBeChecked();
+    expect(screen.getByLabelText('low')).not.toBeChecked();
+  });
+
+  it('URL polos diperlengkapi default tanggal dari getMeta tanpa mengubah URL sampai pengguna memilih', async () => {
+    renderApp();
+    await screen.findByRole('form', { name: 'Filter' });
+    expect(screen.getByLabelText('Sampai')).toHaveValue(meta.data_range.max_date);
+    expect(screen.getByLabelText(meta.satellites[0].name)).toBeChecked();
+  });
+
+  it('mengganti provinsi, satelit, dan confidence memperbarui URL', async () => {
+    renderApp();
+    await screen.findByRole('form', { name: 'Filter' });
+    fireEvent.change(screen.getByLabelText('Provinsi'), { target: { value: '14' } });
+    expect(url()).toContain('province_code=14');
+    fireEvent.click(screen.getByLabelText('Keduanya'));
+    expect(decodeURIComponent(url())).toContain('satellite=N20,N21');
+    fireEvent.click(screen.getByLabelText('nominal'));
+    expect(url()).toContain('confidence=l%2Ch');
+  });
+
+  it('confidence minimal satu kelas tercentang', async () => {
+    renderApp('/?confidence=h');
+    await screen.findByRole('form', { name: 'Filter' });
+    fireEvent.click(screen.getByLabelText('high'));
+    expect(screen.getByLabelText('high')).toBeChecked();
+  });
+
+  it('tanggal diterapkan setelah kedua tanggal valid', async () => {
+    renderApp();
+    await screen.findByRole('form', { name: 'Filter' });
+    const to = screen.getByLabelText('Sampai');
+    const from = screen.getByLabelText('Dari');
+    fireEvent.change(from, { target: { value: '' } });
+    expect(url()).not.toContain('date_from=');
+    fireEvent.change(from, { target: { value: '2026-09-01' } });
+    await waitFor(() => expect(url()).toContain('date_from=2026-09-01'));
+    expect(to).toHaveValue(meta.data_range.max_date);
+  });
+
+  it('Atur ulang mengembalikan semua nilai bawaan', async () => {
+    renderApp('/?province_code=14&satellite=N20,N21&confidence=h');
+    await screen.findByRole('form', { name: 'Filter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Atur ulang' }));
+    expect(screen.getByLabelText('Provinsi')).toHaveValue('');
+    expect(screen.getByLabelText('low')).toBeChecked();
+    expect(url()).not.toContain('province_code');
+    expect(url()).not.toContain('satellite');
+  });
+
+  it('nilai URL tidak valid memakai default dan menampilkan pemberitahuan (AC-G6.3)', async () => {
+    renderApp('/?province_code=99&utm_source=x');
+    await screen.findByRole('form', { name: 'Filter' });
+    expect(screen.getByRole('status')).toHaveTextContent('provinsi pada tautan tidak valid');
+    expect(screen.getByLabelText('Provinsi')).toHaveValue('');
+  });
+
+  it('filter tipe non-vegetasi nonaktif untuk rentang yang memuat NRT (spec §4 butir 6)', async () => {
+    renderApp();
+    await screen.findByRole('form', { name: 'Filter' });
+    const box = screen.getByLabelText(/Hanya tipe vegetasi/);
+    expect(box).toBeDisabled();
+    expect(screen.getByText(/tidak berlaku untuk data NRT/)).toBeInTheDocument();
+  });
+
+  it('halaman Bandingkan hanya menawarkan satelit tunggal (spec §4 butir 8)', async () => {
+    renderApp('/bandingkan?satellite=N20,N21');
+    await screen.findByRole('form', { name: 'Filter' });
+    expect(screen.queryByLabelText('Keduanya')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(meta.satellites[0].name)).toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent('satu satelit');
   });
 });
 

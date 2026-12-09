@@ -37,3 +37,67 @@ body {
 .base-map__canvas {
   height: 100%;
 }
+
+.app__header {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+}
+
+.app__header nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.app__header nav a[aria-current='page'] {
+  font-weight: 600;
+}
+
+.app__content,
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+  padding: 0.5rem 1rem;
+}
+
+.filter-bar fieldset {
+  margin: 0;
+  padding: 0 0.5rem;
+}
+
+.filter-bar label {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.filter-bar__hint {
+  font-size: 0.875rem;
+}
+
+.notices {
+  margin: 0;
+  padding: 0.25rem 1rem 0.25rem 2rem;
+}
+
+.state {
+  padding: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
