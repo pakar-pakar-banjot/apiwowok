@@ -1,12 +1,14 @@
 import BaseMap from '../components/BaseMap';
+import SummaryOverview from '../features/summary/SummaryOverview';
 
-/** `/`: Dashboard. Panel (KPI, linimasa, peringkat, peta data) ditambahkan di D-P6-002…005. */
+/** `/`: Dashboard. KPI dan linimasa (D-P6-002); peringkat, peta data, dan status menyusul (D-P6-003…005). */
 export default function Dashboard() {
   return (
-    <section className="page" aria-labelledby="page-dashboard">
+    <section className="page page--scroll" aria-labelledby="page-dashboard">
       <h2 id="page-dashboard" className="visually-hidden">
         Dashboard
       </h2>
+      <SummaryOverview />
       <BaseMap />
     </section>
   );
