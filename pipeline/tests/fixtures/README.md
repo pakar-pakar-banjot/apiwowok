@@ -1,6 +1,6 @@
 # Fixtures uji pipeline (A-P4-001)
 
-Subset kecil data FIRMS **nyata** dari raw zone Fase 1, ditambah golden output. Total ±33 KB (batas 1 MB, dicek
+Subset kecil data FIRMS **nyata** dari raw zone Fase 1, ditambah golden output. Total ±36 KB (batas 1 MB, dicek
 `test_fixtures_stay_under_1_mb`). Tidak ada baris yang diedit (keputusan R1, 2026-12-01). Kasus baris rusak untuk
 aturan DQ diuji di A-P5 dengan baris yang dibuat di kode test.
 
@@ -15,8 +15,28 @@ per source (NOAA-20/21 × SP/NRT) siang, malam lintas tanggal, dan `OUTSIDE`; ma
 type 1/2/3; `TI4_SATURATED`; confidence `l`; `FRP_ZERO`; `MULTI_POLYGON`; latitude notasi ilmiah.
 
 **Provinsi.** Geometri batas BIG tidak di-commit (keputusan R1, 2026-12-01). `build_fixtures.py` menghitung provinsi
-terhadap snapshot penuh (checksum diverifikasi) dan hanya menyimpan hasilnya di `cases.csv`. Jadi test memeriksa
-S4 (baris → event) secara penuh, sedangkan algoritma point-in-polygon (S6) belum diuji di sini.
+terhadap snapshot penuh (checksum diverifikasi) dan hanya menyimpan hasilnya di `cases.csv`. `test_fixtures.py`
+memeriksa S4 (baris → event) dengan provinsi dari `cases.csv`.
+
+**Point-in-polygon (S6, A-P5-004).** `test_region.py` punya dua kelompok test:
+
+| Kelompok | Butuh snapshot BIG | Jalan di CI |
+|---|---|---|
+| Loader + checksum, aturan poligon (lubang, multipoligon, poligon pertama, tanpa snapping), indeks vs pemeriksaan semua sisi, pemisahan INSIDE/OUTSIDE. Geometrinya dibuat di kode test | tidak | ya |
+| Golden `test_real_snapshot_*`: provinsi dan jumlah poligon 26 kasus `cases.csv`, dan event golden dibentuk ulang dari baris mentah + lookup | ya | **tidak** (dilewati, tercetak sebagai `SKIPPED`) |
+
+Kelompok golden membaca snapshot dari `DATA_DIR` (default `data/` di root repo). Di worktree, arahkan ke checkout
+utama:
+
+```bash
+DATA_DIR=D:/Kuliah/apiwowok/data uv run --project pipeline pytest pipeline
+```
+
+Pembanding terhadap seluruh hasil Fase 1 (`data/firms/profile/coord_assign.csv`; keluar 0 hanya bila selisih 0):
+
+```bash
+uv run --project pipeline python pipeline/scripts/compare_coord_assign.py --data-dir D:/Kuliah/apiwowok/data
+```
 
 **Membangun ulang** (butuh `data/` lokal; hasil identik bila raw zone sama):
 

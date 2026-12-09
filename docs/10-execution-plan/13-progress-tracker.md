@@ -28,15 +28,15 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
-| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 2 / 2 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **17 / 17 / 31** |
+| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 2 / 3 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **17 / 18 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 6 / 6 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **14 / 14 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 3 / 3 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **11 / 11 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 2 / 2 / 18 | 9 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **54 / 54 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 2 / 3 / 18 | 9 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **54 / 55 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
-Menunggu persetujuan manusia: tidak ada.
+Menunggu persetujuan manusia: A-P5-004.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -85,7 +85,7 @@ Menunggu persetujuan manusia: tidak ada.
 - [x] **A-P5-001** Source adapter + extractor FIRMS (kuota, retry, raw zone) · R1 · bukti: PR #64, branch `a/A-P5-001-firms-source-adapter`, 2026-12-07: antarmuka `SourceAdapter` (`sources/base.py`) + `FirmsAdapter` S2 (`sources/firms.py`: Area API, retry backfill 4x jeda 20/40/60 s dan poll 3x jeda 30 s, penjaga kuota `mapkey_status` batas 4.000 tunggu maks 15 menit), raw zone + manifest SHA-256 format Fase 1 (`raw_zone.py`), redaksi MAP_KEY (`redact.py`), config env (`config.py`); tanpa dependensi baru. `uv run --locked pytest` → 127 passed tanpa jaringan (transport tiruan + fixture `no_network` yang memblokir socket; API FIRMS tidak dipanggil). MAP_KEY tidak muncul di log: `tests/test_map_key_never_logged.py` 10 skenario lulus, uji mutasi (redaksi dimatikan) → 10 gagal sesuai harapan. `pre-commit run --all-files` → exit 0; `task.py scope` → OK. Keputusan implementasi R1 (Lanang, 2026-12-07, sesi Claude Code): file poll tanpa baris manifest dicatat dengan waktu dari nama filenya (bukan mtime); bila `mapkey_status` tidak terbaca, request data tetap dikirim tanpa cek kuota. Keduanya ditulis ke 03-etl-spec §6 dan §11 langsung tanpa CR atas permintaan R1 (pemilik spesifikasi), versi tetap 1.2.0 · disetujui: Abigail (R4), 2026-12-07, WA; dicatat Lanang (R1)
 - [x] **A-P5-002** Parsing & validasi + rejected records · R1 · bukti: PR #79: pipeline/src/nusafire_pipeline/validate/ + transform.py; 14 aturan DQ S3/S4 punya test positif dan negatif (pipeline/tests/test_dq_rules.py), DQ-08 diuji di A-P5-005 dan DQ-12 di A-P5-006/007 (keputusan Lanang 2026-12-09); pytest 364 passed; 2026-12-09 · disetujui: Zita (R3), 2026-12-09, approve PR #79 di GitHub; dicatat Lanang (R1); pengecualian DQ-08/DQ-12 diterima, DQ-12 perlu masuk kriteria A-P5-006/007 (koordinator)
 - [ ] **A-P5-003** Normalisasi waktu & atribut · R1 · bukti: — · disetujui: —
-- [ ] **A-P5-004** Pengayaan spasial (provinsi, status luar provinsi) · R1 · bukti: — · disetujui: —
+- [x] **A-P5-004** Pengayaan spasial (provinsi, status luar provinsi) · R1 · bukti: PR #80, branch a/A-P5-004-spatial-enrichment: pipeline/src/nusafire_pipeline/region.py (loader snapshot BIG + SHA-256, point-in-polygon, pemisahan INSIDE/OUTSIDE); golden 26 kasus fixture cocok dengan coord_assign Fase 1 (selisih 0, test_real_snapshot_* butuh DATA_DIR lokal, dilewati di CI) dan compare_coord_assign.py 2.555.369 koordinat selisih provinsi 0 dan jumlah poligon 0; perbaikan review Zita (R3) di PR #80: locate(latitude, longitude) sesuai RegionLookup A-P5-002, test integrasi transform_file + BoundaryIndex (jalan di CI) dan golden lewat S4, uji mutasi urutan lama → 7 test gagal; pytest 398 passed dengan snapshot lokal, 395 passed + 3 skipped tanpa snapshot; 2026-12-09 · disetujui: —
 - [ ] **A-P5-005** Deduplikasi & identitas deteksi · R1 · bukti: — · disetujui: —
 - [ ] **A-P5-006** Mode backfill (checkpoint, resume, run log) · R1 · bukti: — · disetujui: —
 - [ ] **A-P5-007** Mode incremental NRT (polling) · R1 · bukti: — · disetujui: —
