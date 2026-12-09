@@ -1,18 +1,22 @@
-import BaseMap from './components/BaseMap';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import Layout from './layout/Layout';
+import Bandingkan from './pages/Bandingkan';
+import Dashboard from './pages/Dashboard';
+import Status from './pages/Status';
 
 /**
- * Kerangka awal aplikasi (D-P4-001): hanya peta dasar statis dengan atribusi.
- * Data deteksi, filter, disclaimer final (HD-25), dan atribusi FIRMS/BIG ditambahkan
- * di tugas Fase 6 setelah kontrak API (openapi.yaml) disetujui.
+ * Tiga rute (spec §3): `/` Dashboard, `/bandingkan` Perbandingan periode, `/status` Status pipeline.
+ * Router dipasang di `main.tsx` (BrowserRouter) atau di test (MemoryRouter).
  */
 export default function App() {
   return (
-    <main className="app">
-      <header className="app__header">
-        <h1>NusaFire</h1>
-        <p>Peta dasar Indonesia</p>
-      </header>
-      <BaseMap />
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="bandingkan" element={<Bandingkan />} />
+        <Route path="status" element={<Status />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
   );
 }

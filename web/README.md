@@ -1,6 +1,6 @@
 # web — Dashboard NusaFire (React + TypeScript + Leaflet)
 
-Kerangka frontend (tugas D-P4-001, Role D). Saat ini hanya menampilkan **peta dasar statis dengan atribusi**. Data deteksi, filter, dan disclaimer final ditambahkan di Fase 6 setelah kontrak API (`openapi.yaml`) disetujui.
+Kerangka frontend (D-P4-001), routing, filter global, dan klien API (D-P6-001), Role D. Saat ini halaman menampilkan **peta dasar statis dengan atribusi**, navigasi, dan bar filter. Panel data dan disclaimer final ditambahkan di tugas Fase 6 berikutnya.
 
 ## Perintah
 
@@ -14,6 +14,51 @@ Kerangka frontend (tugas D-P4-001, Role D). Saat ini hanya menampilkan **peta da
 | `npm run format` / `npm run format:check` | Prettier                                                       |
 
 Kriteria penerimaan tugas: `npm run lint && npm test && npm run build` harus lulus.
+
+## Kerangka aplikasi (D-P6-001)
+
+Tiga rute (spek UI §3): `/` Dashboard, `/bandingkan` Perbandingan periode, `/status` Status pipeline. Panel data menyusul di D-P6-002…005.
+
+| Hal        | Keterangan                                                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routing    | `react-router-dom` (`BrowserRouter` di `main.tsx`; test memakai `MemoryRouter`). Rute tidak dikenal kembali ke `/`.                                                                                                                         |
+| Pengaturan | `getMeta` dimuat sekali (`src/meta/`). Nilai bawaan filter (rentang, satelit, confidence), daftar provinsi, dan batas diambil dari sana, tidak ditulis ulang di kode.                                                                       |
+| Filter     | `src/filters/`: state filter global tersimpan di URL dengan nama parameter yang sama dengan API (FR-G6). Nilai URL yang tidak valid diganti nilai bawaan dan ditampilkan sebagai pemberitahuan. Parameter lain di URL diabaikan (butir 10). |
+| Klien API  | `src/api/client.ts`: satu fungsi per operasi GET. Daftar parameter per operasi (`PARAMS`) menjamin parameter di luar kontrak tidak dikirim (mis. `province_code` tidak ke ranking/detail provinsi). Galat jadi `ApiError`.                  |
+| Tipe       | `src/api/types.ts`: hanya field yang ada di `openapi.yaml`.                                                                                                                                                                                 |
+| Alamat API | `VITE_API_BASE_URL` (kosong = origin yang sama). Dengan `VITE_USE_MOCK=true`, MSW menjawab permintaan ke path `/api/v1/*`.                                                                                                                  |
+
+Panel memakai `useMeta()` (data `getMeta`) dan `useFilters()` (`filters`, `apiFilters` yang aman dikirim, `update`, `reset`, `adoptApplied` untuk menyinkronkan URL dengan `filters` dari respons API).
+
+## Kartu KPI dan linimasa (D-P6-002)
+
+`src/features/summary/`: Dashboard memuat `getSummary` dan `getTimeline` untuk filter global dan menampilkan DB-1…DB-4.
+
+- Kartu: total deteksi hotspot (DB-1), provinsi dengan deteksi "x dari 38" (DB-2, hanya tampilan nasional), dan deteksi di luar provinsi (DB-3; "tidak berlaku untuk satu provinsi" bila `outside_count` null). Tanggal tidak lengkap/sebagian dari API dicatat di kartu DB-1, tidak dihitung 0.
+- Linimasa: grafik batang SVG tanpa library chart. Data tidak lengkap (`count` null) diarsir, sebagian bergaris putus-putus, dan data NRT/MIXED diberi garis "sementara" di bawah sumbu; semuanya juga ada di teks tooltip. Granularitas otomatis dari API, bisa diganti Harian/Bulanan.
+- `notices[]` dari kedua respons tampil sekali per kode. Tiap panel punya state memuat, galat (pesan API, ID permintaan, Coba lagi), dan kosong.
+- Format tanggal dan angka lokal Indonesia di `format.ts`; `useApiQuery` (`src/api/`) membatalkan permintaan lama saat filter berubah.
+- Belum dilakukan: menyinkronkan URL dengan `filters` dari respons (`adoptApplied`); itu menunggu API nyata (D-P6-007), karena mock selalu mengembalikan contoh kontrak.
+
+## Peringkat dan drill-down provinsi (D-P6-003)
+
+`src/features/ranking/`: panel DB-5 di Dashboard dari `getProvinceRanking` (dan `getProvince` untuk provinsi terpilih).
+
+- Tabel peringkat berurutan 1, 2, 3, … sesuai API (tanpa peringkat bersama), jumlah absolut, tanpa deteksi di luar provinsi.
+- Klik nama provinsi mengisi `province_code` di filter global: URL, kartu, linimasa, dan peringkat ikut terfilter; baris provinsi tersorot (`aria-current`). "Kembali ke nasional" menghapus pilihan.
+- Provinsi terpilih di luar Top-N menampilkan peringkatnya dari `getProvince`; `rank` null tampil "tidak masuk peringkat".
+- Peringkat selalu nasional: tidak mengirim `province_code` dan tidak dimuat ulang saat provinsi berganti. "Tampilkan semua provinsi" meminta `limit` sebesar `meta.limits.ranking_max`.
+- State memuat, kosong, dan galat (dengan Coba lagi) lewat `QueryState`.
+
+## Peta titik deteksi (D-P6-004)
+
+`src/features/map/`: panel peta DB-6 di Dashboard dari `getDetections`.
+
+- Tampilan nasional tidak memuat titik; peta dasar tampil dengan ajakan "Pilih provinsi untuk melihat titik deteksi hotspot." (HD-21).
+- Satu provinsi dipilih: titik dimuat untuk sub-rentang peta (DB-6r) yang bawaannya hari-hari terakhir di dalam rentang filter. Rentang dibatasi `meta.limits.detections_max_days` dan harus di dalam rentang filter; pilihan yang melebihi ditolak dengan pesan (AC-03.3). `exclude_non_veg` dinilai ulang untuk sub-rentang itu.
+- Titik digambar sebagai `CircleMarker` (canvas bila tersedia, SVG bila tidak). Klik titik membuka detail (DB-7): waktu UTC dan lokal (offset tetap WIB/WITA/WIT), satelit, confidence, FRP, siang/malam, SP/NRT, versi produk, tipe, dan versi batas wilayah; nilai kosong ditulis "tidak tersedia".
+- Hasil terpotong menampilkan "Menampilkan n dari total" dan tombol "Tampilkan hingga N titik" (`meta.limits.detections_max`). Tanpa titik: state kosong. Galat: pesan, ID permintaan, Coba lagi.
+- **Belum ada lapisan batas provinsi**: GeoJSON batas dari A-P5-009 (dependensi Soft) belum tersedia dan kontrak API tidak punya endpoint batas. Lapisan itu ditambahkan setelah A-P5-009.
 
 ## Mock API (D-P4-002)
 

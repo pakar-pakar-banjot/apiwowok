@@ -11,7 +11,10 @@ Backend **read-only** (FastAPI) di atas Cassandra. Kontrak bentuk data: [`docs/0
 | C-P6-001 | Skeleton: konfigurasi env, `/health`, `/ready` (cek Cassandra), skema error seragam, CORS, access log, Dockerfile | ada |
 | C-P6-002 | Antarmuka repository per Q-xx, fake in-memory dari sampel canonical, dependency injection | ada |
 | C-P6-003 | `GET /api/v1/summary`, `GET /api/v1/timeline` | ada |
-| C-P6-004 … C-P6-010 | Endpoint lain, repository Cassandra (C-P6-007), test integrasi | belum |
+| C-P6-004 | `GET /api/v1/provinces/ranking`, `GET /api/v1/provinces/{code}` | ada |
+| C-P6-005 | `GET /api/v1/detections` | ada |
+| C-P6-006 | `GET /api/v1/pipeline/status` | ada (repository fake; run log B-P5-004 belum) |
+| C-P6-007 … C-P6-010 | Repository Cassandra (C-P6-007), test integrasi, endpoint FRP | belum |
 
 Endpoint data yang belum dibuat menjawab 404 dengan skema error. Sampai repository Cassandra tersedia (C-P6-007), endpoint data menjawab 503 bila aplikasi dijalankan tanpa repository.
 
@@ -91,6 +94,7 @@ Aturan bersama (`filters.py`, `semantics.py`; sumber: 01-api-notes §3–§4, 01
 `/provinces/ranking`: Q-04 (partisi Q-02 yang sama, satu per bulan lokal) untuk semua provinsi; hanya 38 kode BIG yang dihitung, jadi deteksi OUTSIDE/wilayah khusus tidak pernah masuk (OQ-11, DQ-07). Jumlah absolut menurun, imbang → `province_code` menaik (SEM-11), hanya provinsi dengan ≥ 1 deteksi; `limit` 1–38 (default 10, di luar batas → 422); `truncated` = `provinces_with_detections > limit`. `province_code` di query → 422 (parameter tak dikenal).
 `/provinces/{code}`: kode di luar 38 kode BIG → 404 `NOT_FOUND` (`details.parameter = code`, nilai tidak dipantulkan). Ringkasan sama dengan `/summary?province_code=` (Q-02 + Q-07, tanggal sebagian memakai zona provinsi) plus `rank` dari agregat dan aturan yang sama dengan ranking (`null` bila 0 deteksi). Provinsi tidak ada di Q-01 → 503.
 `/detections` (GeoJSON, `application/geo+json`): `province_code` wajib, rentang ≤ 7 hari (lebih → 422 `DATE_RANGE_TOO_LONG`), `limit` 1–5000 (default 2000; di luar batas → 422, tidak dipotong). Q-05 per tanggal lokal (≤ 7 partisi), diurutkan ulang `frp` turun, `acq_datetime_utc` turun, `detection_id` naik, lalu dipotong `limit`. `truncated` = ada titik Q-05 cocok filter yang tidak dikirim; `total_count` dari Q-02 (`veg_detection_count` bila `exclude_non_veg`). Provinsi tidak ada di Q-01 → 503.
+`/pipeline/status`: status per sumber dari Q-01 (baris SOURCE, urutan enum `source_id`) dan run terbaru dari Q-08. Run dibaca dari partisi `run_month` UTC bulan berjalan, lalu bulan sebelumnya hanya bila belum cukup (≤ 2 partisi; run lebih tua tidak ditampilkan). `mode`/`status` disaring di memori dari partisi yang sama (LIMIT ≤ 10.000 per partisi; partisi penuh → `truncated`). `limit` 1–100 (default 20). `state` = `degraded` bila `consecutive_failures ≥ 3` (dihitung, bukan disalin). `freshness` dari `latest_acq_datetime_utc` terhadap jam server: `ok` ≤ 18 jam, `warning` > 18, `stale` > 30, `unknown` tanpa acq; `data_age_hours` dua desimal. Tidak butuh baris SYSTEM: tanpa run/sumber → 200 dengan daftar kosong (AC-14.2).
 
 ## Konfigurasi (environment)
 
