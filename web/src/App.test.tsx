@@ -183,7 +183,7 @@ describe('filter global tercermin di URL (AC-G6.1, AC-G6.2)', () => {
   it('nilai URL tidak valid memakai default dan menampilkan pemberitahuan (AC-G6.3)', async () => {
     renderApp('/?province_code=99&utm_source=x');
     await screen.findByRole('form', { name: 'Filter' });
-    expect(screen.getByRole('status')).toHaveTextContent('provinsi pada tautan tidak valid');
+    expect(screen.getByText(/provinsi pada tautan tidak valid/)).toBeInTheDocument();
     expect(screen.getByLabelText('Provinsi')).toHaveValue('');
   });
 

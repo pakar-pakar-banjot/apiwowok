@@ -30,6 +30,16 @@ Tiga rute (spek UI §3): `/` Dashboard, `/bandingkan` Perbandingan periode, `/st
 
 Panel memakai `useMeta()` (data `getMeta`) dan `useFilters()` (`filters`, `apiFilters` yang aman dikirim, `update`, `reset`, `adoptApplied` untuk menyinkronkan URL dengan `filters` dari respons API).
 
+## Kartu KPI dan linimasa (D-P6-002)
+
+`src/features/summary/`: Dashboard memuat `getSummary` dan `getTimeline` untuk filter global dan menampilkan DB-1…DB-4.
+
+- Kartu: total deteksi hotspot (DB-1), provinsi dengan deteksi "x dari 38" (DB-2, hanya tampilan nasional), dan deteksi di luar provinsi (DB-3; "tidak berlaku untuk satu provinsi" bila `outside_count` null). Tanggal tidak lengkap/sebagian dari API dicatat di kartu DB-1, tidak dihitung 0.
+- Linimasa: grafik batang SVG tanpa library chart. Data tidak lengkap (`count` null) diarsir, sebagian bergaris putus-putus, dan data NRT/MIXED diberi garis "sementara" di bawah sumbu; semuanya juga ada di teks tooltip. Granularitas otomatis dari API, bisa diganti Harian/Bulanan.
+- `notices[]` dari kedua respons tampil sekali per kode. Tiap panel punya state memuat, galat (pesan API, ID permintaan, Coba lagi), dan kosong.
+- Format tanggal dan angka lokal Indonesia di `format.ts`; `useApiQuery` (`src/api/`) membatalkan permintaan lama saat filter berubah.
+- Belum dilakukan: menyinkronkan URL dengan `filters` dari respons (`adoptApplied`); itu menunggu API nyata (D-P6-007), karena mock selalu mengembalikan contoh kontrak.
+
 ## Mock API (D-P4-002)
 
 Selama backend belum ada, frontend dapat memakai mock yang **hanya berisi contoh dari `docs/03-specs/api/openapi.yaml`** (MSW). Setiap operasi GET di kontrak punya handler; isinya dibaca langsung dari kontrak, jadi tidak ada data yang disalin atau dikarang.
