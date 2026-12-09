@@ -24,7 +24,7 @@ Panduan seragam untuk mengerjakan tugas WBS dari awal sampai Done. Setiap skill 
 | `/next-task [A\|B\|C\|D]` | semua | tidak | Ringkasan tugas siap/berjalan/⏳/terblokir + 1 usulan |
 | `/task-explain <ID>` | semua | tidak | Penjelasan tugas: konteks sistem, masalah yang ada, yang sudah ada, yang harus dibuat, file, cara tahu selesai |
 | `/implement <ID>` | implementer | ya, di worktree tugas | Pekerjaan + verifikasi + `scope` + laporan 8 bagian (tracker belum disentuh) |
-| `/explain-implementation [ID]` | implementer (atau siapa pun yang ingin paham PR-nya) | tidak | Apa yang dibuat dan kenapa, cara kerjanya, status tiap kriteria, **keputusan yang perlu diambil**, **titik yang perlu di-review**, asumsi, sisa pekerjaan, siap dicentang atau belum |
+| `/explain-implementation [ID]` | implementer (atau siapa pun yang ingin paham PR-nya) | tidak | Apa yang dibuat dan kenapa, cara kerjanya (walkthrough mengikuti alur eksekusi: siapa memanggil siapa, satu contoh konkret, `file:baris`), status tiap kriteria, **keputusan yang perlu diambil**, **titik yang perlu di-review**, asumsi, sisa pekerjaan, siap dicentang atau belum |
 | `/update-tracker <ID> [catatan]` | implementer | ya, baris tugasnya saja | `[x]`/`[ ]` + `bukti:`; `build_plan.py` → `ISSUES: 0`. Dipakai juga untuk koreksi bukti atau membuka kembali tugas |
 | `/submit-pr [ID] [--draft]` | implementer | commit + push + PR | PR ke `main` dengan bukti nyata; `pr-meta` hijau; **tanpa merge** |
 | `/review-task <PR#\|ID> [--comment]` | reviewer (bukan implementer) | tidak | Verdict + temuan A–K + ringkasan bahasa sederhana |
