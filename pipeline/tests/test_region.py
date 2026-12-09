@@ -12,6 +12,7 @@ import json
 import math
 import os
 import random
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,10 @@ from nusafire_pipeline import canonical_event as ce
 from nusafire_pipeline import region
 from nusafire_pipeline.config import ConfigError
 from nusafire_pipeline.region import BoundaryError, load_boundaries, split_by_region
+from nusafire_pipeline.sources.base import FetchRequest, RawFile
+from nusafire_pipeline.sources.firms import BBOX_BOUNDS
+from nusafire_pipeline.transform import transform_file
+from nusafire_pipeline.validate import SP_HEADER, RejectedStore, ValidatedFile, parse_content
 
 FIX = Path(__file__).parent / "fixtures"
 REPO = Path(__file__).resolve().parents[2]
@@ -62,7 +67,7 @@ def load(tmp_path, *features):
     return load_boundaries(tmp_path, directory="test_snapshot", sha256=checksum)
 
 
-def reference_locate(features, lon, lat):
+def reference_locate(features, lat, lon):
     """Every edge of every polygon, no index: the algorithm of scripts/build_fixtures.py in A-P4-001."""
     first, hits = None, 0
     for item in features:
@@ -163,24 +168,24 @@ def test_point_inside_gets_the_province_and_one_hit(tmp_path):
         tmp_path, feature(ACEH, [square(0, 0, 1, 1)]), feature(SUMUT, [square(2, 0, 3, 1)])
     )
     assert index.locate(0.5, 0.5) == ("11", "Aceh", 1)
-    assert index.locate(2.25, 0.75) == ("12", "Sumatera Utara", 1)
+    assert index.locate(0.75, 2.25) == ("12", "Sumatera Utara", 1)
 
 
 def test_point_in_no_polygon_is_outside(tmp_path):
     index = load(
         tmp_path, feature(ACEH, [square(0, 0, 1, 1)]), feature(SUMUT, [square(2, 0, 3, 1)])
     )
-    assert index.locate(1.5, 0.5) is None  # between the two, same grid row
-    assert index.locate(0.5, 1.5) is None
-    assert index.locate(120.0, -5.0) is None  # no polygon near this grid cell
-    assert index.locate(-0.05, 0.5) is None  # cell next to the polygon, across longitude 0
+    assert index.locate(0.5, 1.5) is None  # between the two, same grid row
+    assert index.locate(1.5, 0.5) is None
+    assert index.locate(-5.0, 120.0) is None  # no polygon near this grid cell
+    assert index.locate(0.5, -0.05) is None  # cell next to the polygon, across longitude 0
 
 
 def test_no_snapping_near_an_edge(tmp_path):
     """HD-11: a point just outside a polygon stays OUTSIDE, however close."""
     index = load(tmp_path, feature(ACEH, [square(0, 0, 1, 1)]))
-    assert index.locate(1.0000001, 0.5) is None
-    assert index.locate(0.9999999, 0.5) == ("11", "Aceh", 1)
+    assert index.locate(0.5, 1.0000001) is None
+    assert index.locate(0.5, 0.9999999) == ("11", "Aceh", 1)
 
 
 def test_point_on_a_shared_border_is_in_exactly_one_polygon(tmp_path):
@@ -188,9 +193,9 @@ def test_point_on_a_shared_border_is_in_exactly_one_polygon(tmp_path):
     index = load(
         tmp_path, feature(ACEH, [square(0, 0, 1, 1)]), feature(SUMUT, [square(1, 0, 2, 1)])
     )
-    assert index.locate(1.0, 0.5) == ("12", "Sumatera Utara", 1)
-    assert index.locate(1.0, 0.5) == reference_locate(
-        [feature(ACEH, [square(0, 0, 1, 1)]), feature(SUMUT, [square(1, 0, 2, 1)])], 1.0, 0.5
+    assert index.locate(0.5, 1.0) == ("12", "Sumatera Utara", 1)
+    assert index.locate(0.5, 1.0) == reference_locate(
+        [feature(ACEH, [square(0, 0, 1, 1)]), feature(SUMUT, [square(1, 0, 2, 1)])], 0.5, 1.0
     )
 
 
@@ -268,8 +273,8 @@ def test_index_gives_the_same_answer_as_checking_every_edge(tmp_path):
         (x + rng.uniform(-0.01, 0.01), y) for x, y in rng.sample(vertices, 300)
     ]  # vertex latitudes
     points += [(x, y) for x, y in rng.sample(vertices, 150)]  # exactly on a vertex
-    results = [index.locate(lon, lat) for lon, lat in points]
-    assert results == [reference_locate(features, lon, lat) for lon, lat in points]
+    results = [index.locate(lat, lon) for lon, lat in points]
+    assert results == [reference_locate(features, lat, lon) for lon, lat in points]
     assert any(r is None for r in results) and any(r and r[2] > 1 for r in results)
     assert sum(1 for r in results if r and r[2] == 1) > 100
 
@@ -354,6 +359,76 @@ def test_split_refuses_an_unknown_status():
         split_by_region([_event("PROVINCE")])
 
 
+# --- S4 -> S6 wiring -------------------------------------------------------------------------------------
+
+# Two real-shaped SP rows (same values as test_transform.py): one on land in Kalimantan Selatan, one at sea.
+LAND = "-2.88674,116.2264,327.42,0.34,0.56,2023-01-01,508,N20,VIIRS,n,2,271.36,1.66,D,0"
+SEA = "-5.5,110.25,330.1,0.4,0.4,2023-01-02,1730,N20,VIIRS,h,2,290.5,3.2,N,3"
+
+
+def test_transform_file_with_the_boundary_index_finds_the_province(tmp_path):
+    """BoundaryIndex.locate is the ``locate`` of transform_file: latitude first (PR #80 review).
+
+    The polygon covers longitude 115..117 and latitude -4..-2 only, so a lookup that swapped latitude and
+    longitude would find nothing and turn the land row into OUTSIDE.
+    """
+    kalsel = feature(("63", "Kalimantan Selatan"), [square(115, -4, 117, -2)])
+    index = load(tmp_path / "data", kalsel)
+    content = "".join(line + "\n" for line in (",".join(SP_HEADER), LAND, SEA)).encode()
+    request = FetchRequest("VIIRS_NOAA20_SP", date(2023, 1, 1), 5)
+    header, rows = parse_content(content, request.source_id)
+    raw = RawFile(
+        request=request,
+        path=tmp_path / "2023-01-01_5d.csv",
+        source_file="VIIRS_NOAA20_SP/2023-01-01_5d.csv",
+        sha256=hashlib.sha256(content).hexdigest(),
+        fetched_at_utc=datetime(2026, 12, 9, 8, 0, tzinfo=UTC),
+        rows=len(rows),
+        size_bytes=len(content),
+        fetched_from="RAW_ZONE",
+        tx_cost=0,
+        newly_stored=False,
+    )
+    result = transform_file(
+        ValidatedFile(raw=raw, header=header, rows=rows, bbox=BBOX_BOUNDS),
+        run_id="20261209T080000Z-b-VIIRS_NOAA20_SP-20230101-5d",
+        locate=index.locate,
+        boundary_version=region.BOUNDARY_VERSION,
+        rejected_store=RejectedStore(tmp_path),
+    )
+    assert result.rejected == ()
+    land, sea = result.events
+    assert (land["region_status"], land["province_code"], land["local_tz"]) == (
+        "INSIDE",
+        "63",
+        "WITA",
+    )
+    assert (land["latitude"], land["longitude"]) == (-2.88674, 116.2264)
+    assert (sea["region_status"], sea["province_code"]) == ("OUTSIDE", None)
+
+    split = split_by_region(result.events)
+    assert split.inside == [land]
+    assert (
+        result.rows_read == len(split.inside) + split.outside_count
+    )  # §7 invariant, no rejects/dups
+    assert split.outside_counts == [
+        {
+            "source_acq_date_utc": "2023-01-02",
+            "satellite": "N20",
+            "confidence_raw": "h",
+            "outside_count": 1,
+            "veg_outside_count": 0,  # type 3
+        }
+    ]
+
+
+def test_locate_takes_latitude_then_longitude(tmp_path):
+    index = load(tmp_path, feature(ACEH, [square(95, 2, 98, 5)]))  # longitude 95..98, latitude 2..5
+    assert index.locate(3.5, 96.5) == ("11", "Aceh", 1)
+    assert index.locate(latitude=3.5, longitude=96.5) == ("11", "Aceh", 1)
+    assert index.locate(96.5, 3.5) is None
+
+
 # --- golden: the approved BIG snapshot (local data only) -------------------------------------------------
 
 
@@ -375,6 +450,27 @@ def _fixture_row(case):
     raise LookupError(f"{case['fixture_file']}:{case['fixture_line']}")
 
 
+def _validated_fixture(fixture_file, case):
+    """A real fixture file as S3 output. The fixture is a subset of its source file, so the provenance
+    of the source file comes from cases.csv instead of the raw zone (same as test_transform.py)."""
+    content = (FIX / fixture_file).read_bytes()
+    header, rows = parse_content(content, case["source_id"])
+    start, days = Path(fixture_file).name.removesuffix("d.csv").split("_")
+    raw = RawFile(
+        request=FetchRequest(case["source_id"], date.fromisoformat(start), int(days)),
+        path=FIX / fixture_file,
+        source_file=case["source_file"],
+        sha256=case["source_file_sha256"],
+        fetched_at_utc=datetime.fromisoformat(case["fetched_at_utc"]),
+        rows=len(rows),
+        size_bytes=len(content),
+        fetched_from="RAW_ZONE",
+        tx_cost=0,
+        newly_stored=False,
+    )
+    return ValidatedFile(raw=raw, header=header, rows=rows, bbox=BBOX_BOUNDS)
+
+
 def test_real_snapshot_is_the_one_described_in_05_boundary_sources(big_index):
     assert big_index.sha256 == region.BOUNDARY_SHA256
     assert (big_index.feature_count, big_index.polygon_count) == (541, 23063)
@@ -389,26 +485,32 @@ def test_real_snapshot_gives_the_phase_1_province_for_every_fixture_row(big_inde
         expected = None
         if case["province_code"]:
             expected = (case["province_code"], case["province_name"], int(case["n_polygon_hits"]))
-        found = big_index.locate(float(row["longitude"]), float(row["latitude"]))
+        found = big_index.locate(float(row["latitude"]), float(row["longitude"]))
         if found != expected:
             differences.append((case["n"], case["case"], expected, found))
     assert differences == []
     assert len(CASES) == 26
 
 
-def test_real_snapshot_rebuilds_the_golden_events(big_index):
-    """Raw row + lookup -> the golden canonical event, without reading the province from cases.csv."""
+def test_real_snapshot_rebuilds_the_golden_events_through_s4(big_index, tmp_path):
+    """Real fixture files -> transform_file (S4) with the real lookup as ``locate`` -> the golden events.
+
+    The province is not read from cases.csv: this is the wiring the pipeline uses.
+    """
+    by_file: dict[str, list] = {}
+    for case, event in zip(CASES, GOLDEN, strict=True):
+        by_file.setdefault(case["fixture_file"], []).append((case, event))
     statuses = set()
-    for case, expected in zip(CASES, GOLDEN, strict=True):
-        row = _fixture_row(case)
-        found = big_index.locate(float(row["longitude"]), float(row["latitude"]))
-        provenance = {
-            "source_file": case["source_file"],
-            "source_file_sha256": case["source_file_sha256"],
-            "fetched_at_utc": case["fetched_at_utc"],
-            "ingest_run_id": expected["ingest_run_id"],
-        }
-        event = ce.build_event(case["source_id"], row, found, region.BOUNDARY_VERSION, provenance)
-        assert event == expected, case["n"]
-        statuses.add((event["region_status"], "MULTI_POLYGON" in event["dq_flags"]))
+    for fixture_file, pairs in sorted(by_file.items()):
+        result = transform_file(
+            _validated_fixture(fixture_file, pairs[0][0]),
+            run_id=pairs[0][1]["ingest_run_id"],
+            locate=big_index.locate,
+            boundary_version=region.BOUNDARY_VERSION,
+            rejected_store=RejectedStore(tmp_path),
+        )
+        by_line = {int(case["fixture_line"]): event for case, event in pairs}
+        assert result.rejected == ()
+        assert list(result.events) == [by_line[line] for line in sorted(by_line)], fixture_file
+        statuses |= {(e["region_status"], "MULTI_POLYGON" in e["dq_flags"]) for e in result.events}
     assert statuses == {("INSIDE", False), ("INSIDE", True), ("OUTSIDE", False)}

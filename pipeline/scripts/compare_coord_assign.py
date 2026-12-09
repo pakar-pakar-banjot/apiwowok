@@ -45,7 +45,7 @@ def main() -> int:
             total += 1
             expected_hits = int(row["n_hits"])
             expected = (row["kdppum"], row["wadmpr"], expected_hits) if expected_hits else None
-            got = index.locate(float(row["longitude"]), float(row["latitude"]))
+            got = index.locate(float(row["latitude"]), float(row["longitude"]))
             if got is None:
                 outside += 1
             else:

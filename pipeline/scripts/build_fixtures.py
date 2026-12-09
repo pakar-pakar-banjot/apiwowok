@@ -87,7 +87,7 @@ def main() -> int:
         header = next(csv.reader([lines[rel][0].decode("utf-8")]))
         values = next(csv.reader([lines[rel][n - 1].decode("utf-8")]))
         row = dict(zip(header, values, strict=True))
-        region = boundaries.locate(float(row["longitude"]), float(row["latitude"]))
+        region = boundaries.locate(float(row["latitude"]), float(row["longitude"]))
         m = manifest[rel]
         prov = {
             "source_file": rel,

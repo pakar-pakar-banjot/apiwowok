@@ -111,13 +111,15 @@ class BoundaryIndex:
     def province_codes(self) -> frozenset[str]:
         return frozenset(code for code, _name in self._provinces)
 
-    def locate(self, lon: float, lat: float) -> Region | None:
+    def locate(self, latitude: float, longitude: float) -> Region | None:
         """Province of a point, or ``None`` when it is in no polygon (``region_status = OUTSIDE``).
 
-        A point in more than one polygon gets the province of the first one in BIG feature order (file name
-        order, then feature order); the third value is how many polygons contain it. ``lon`` and ``lat`` must
-        be finite: S4 checks the coordinates first (03-etl-spec §7).
+        Latitude first, like the FIRMS columns and ``validate.rows.RegionLookup``, so this method is the
+        ``locate`` argument of ``transform_file``. A point in more than one polygon gets the province of the
+        first one in BIG feature order (file name order, then feature order); the third value is how many
+        polygons contain it. Both values must be finite: S4 checks the coordinates first (03-etl-spec §7).
         """
+        lat, lon = latitude, longitude
         first, hits = -1, 0
         for polygon in self._grid.get((_cell(lon), _cell(lat)), ()):
             if not (polygon.x0 <= lon <= polygon.x1 and polygon.y0 <= lat <= polygon.y1):
