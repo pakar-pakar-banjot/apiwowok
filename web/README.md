@@ -50,6 +50,16 @@ Panel memakai `useMeta()` (data `getMeta`) dan `useFilters()` (`filters`, `apiFi
 - Peringkat selalu nasional: tidak mengirim `province_code` dan tidak dimuat ulang saat provinsi berganti. "Tampilkan semua provinsi" meminta `limit` sebesar `meta.limits.ranking_max`.
 - State memuat, kosong, dan galat (dengan Coba lagi) lewat `QueryState`.
 
+## Peta titik deteksi (D-P6-004)
+
+`src/features/map/`: panel peta DB-6 di Dashboard dari `getDetections`.
+
+- Tampilan nasional tidak memuat titik; peta dasar tampil dengan ajakan "Pilih provinsi untuk melihat titik deteksi hotspot." (HD-21).
+- Satu provinsi dipilih: titik dimuat untuk sub-rentang peta (DB-6r) yang bawaannya hari-hari terakhir di dalam rentang filter. Rentang dibatasi `meta.limits.detections_max_days` dan harus di dalam rentang filter; pilihan yang melebihi ditolak dengan pesan (AC-03.3). `exclude_non_veg` dinilai ulang untuk sub-rentang itu.
+- Titik digambar sebagai `CircleMarker` (canvas bila tersedia, SVG bila tidak). Klik titik membuka detail (DB-7): waktu UTC dan lokal (offset tetap WIB/WITA/WIT), satelit, confidence, FRP, siang/malam, SP/NRT, versi produk, tipe, dan versi batas wilayah; nilai kosong ditulis "tidak tersedia".
+- Hasil terpotong menampilkan "Menampilkan n dari total" dan tombol "Tampilkan hingga N titik" (`meta.limits.detections_max`). Tanpa titik: state kosong. Galat: pesan, ID permintaan, Coba lagi.
+- **Belum ada lapisan batas provinsi**: GeoJSON batas dari A-P5-009 (dependensi Soft) belum tersedia dan kontrak API tidak punya endpoint batas. Lapisan itu ditambahkan setelah A-P5-009.
+
 ## Mock API (D-P4-002)
 
 Selama backend belum ada, frontend dapat memakai mock yang **hanya berisi contoh dari `docs/03-specs/api/openapi.yaml`** (MSW). Setiap operasi GET di kontrak punya handler; isinya dibaca langsung dari kontrak, jadi tidak ada data yang disalin atau dikarang.
