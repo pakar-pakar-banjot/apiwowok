@@ -255,3 +255,41 @@ body {
   margin: 0.5rem 0;
   font-size: 0.875rem;
 }
+
+.map-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.map-range label {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.map-range__hint,
+.map-truncated {
+  font-size: 0.875rem;
+}
+
+.point-popup {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.point-popup div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.point-popup dt {
+  min-width: 9rem;
+  font-weight: 600;
+}
+
+.point-popup dd {
+  margin: 0;
+}
