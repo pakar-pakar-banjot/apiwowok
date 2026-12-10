@@ -1,8 +1,8 @@
 """Build pipeline/resources/boundaries/provinces-simplified.geojson (A-P5-009). Run locally: data/ is not in Git.
 
-Usage, from the repo root (data/ lives in the main checkout):
+Usage, from the repo root (DATA_DIR = the local data/ folder that holds the snapshot):
     uv run --project pipeline python pipeline/scripts/build_province_boundaries.py \
-        --data-dir D:/Kuliah/apiwowok/data
+        --data-dir <DATA_DIR>
 
 Input: the approved BIG snapshot DATA_DIR/boundaries/big_kabkota_2026_06_off0.001/*.geojson; the run stops
 unless its SHA-256 is the one in nusafire_pipeline.region (the same check as the ETL, 03-etl-spec S1).
