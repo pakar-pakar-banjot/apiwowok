@@ -20,8 +20,10 @@ from datetime import date, datetime, timedelta
 
 from nusafire_pipeline import canonical_event as ce
 
-# ETL-02: SP_END_DATE_N20 = SP_END_DATE_N21 = 2026-07-31 (data_availability 2026-11-19, VERIFIED). The modes
-# read the configured values (SP_END_DATE_N20/N21, A-P5-006/007); this is the value of the approved spec.
+# ETL-02: SP_END_DATE_N20 = SP_END_DATE_N21 = 2026-07-31 (data_availability 2026-11-19, VERIFIED): the value
+# of the approved spec, for the configuration to fall back on. It is deliberately NOT a parameter default:
+# every function below takes ``sp_end`` explicitly, so a mode cannot silently use this value after the
+# reconciliation (A-P7-003) moved SP_END in the configuration (SP_END_DATE_N20/N21, A-P5-006/007).
 DEFAULT_SP_END: Mapping[str, date] = {"N20": date(2026, 7, 31), "N21": date(2026, 7, 31)}
 
 # (satellite, processing_level) -> source_id, from the one table in canonical_event.
@@ -62,19 +64,19 @@ def _sp_end_of(satellite: str, sp_end: Mapping[str, date]) -> date:
         raise ValueError(f"no SP_END for satellite {satellite}") from None
 
 
-def product_for(satellite: str, day: date, sp_end: Mapping[str, date] = DEFAULT_SP_END) -> str:
+def product_for(satellite: str, day: date, sp_end: Mapping[str, date]) -> str:
     """``SP`` when ``day`` (UTC) <= SP_END of the satellite, else ``NRT``."""
     _check_date(day, "day")
     return "SP" if day <= _sp_end_of(satellite, sp_end) else "NRT"
 
 
-def source_id_for(satellite: str, day: date, sp_end: Mapping[str, date] = DEFAULT_SP_END) -> str:
+def source_id_for(satellite: str, day: date, sp_end: Mapping[str, date]) -> str:
     """Source ID that serves ``(satellite, day)``, e.g. ``VIIRS_NOAA20_SP``."""
     return _SOURCE_ID[(satellite, product_for(satellite, day, sp_end))]
 
 
 def segments(
-    satellite: str, first: date, last: date, sp_end: Mapping[str, date] = DEFAULT_SP_END
+    satellite: str, first: date, last: date, sp_end: Mapping[str, date]
 ) -> tuple[Segment, ...]:
     """UTC dates ``first..last`` of one satellite split at SP_END: SP part first, then NRT; empty parts left out."""
     _check_date(first, "first")
@@ -95,7 +97,7 @@ def check_request(
     source_id: str,
     window_start: date,
     window_days: int,
-    sp_end: Mapping[str, date] = DEFAULT_SP_END,
+    sp_end: Mapping[str, date],
 ) -> None:
     """Raises PrecedenceError when a date of ``[window_start, window_start + N - 1]`` belongs to the other product.
 
@@ -121,9 +123,7 @@ def check_request(
         )
 
 
-def apply_precedence(
-    events: Iterable[dict], sp_end: Mapping[str, date] = DEFAULT_SP_END
-) -> PrecedenceResult:
+def apply_precedence(events: Iterable[dict], sp_end: Mapping[str, date]) -> PrecedenceResult:
     """Keeps each event whose product serves its ``(satellite, source_acq_date_utc)``; the rest is superseded.
 
     The decision depends on the event alone (satellite, UTC date, level) and SP_END, so the kept set does not

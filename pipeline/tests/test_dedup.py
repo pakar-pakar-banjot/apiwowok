@@ -37,6 +37,7 @@ SHUFFLES = 50
 SEED = 20261210
 KALSEL = ("63", "Kalimantan Selatan", 1)
 SP_END = date(2026, 7, 31)
+SPE = DEFAULT_SP_END  # passed explicitly: sp_end has no default
 SP_SOURCE = "VIIRS_NOAA20_SP"
 SP_FILE = "VIIRS_NOAA20_SP/2023-01-01_5d.csv"
 
@@ -388,12 +389,12 @@ def test_default_sp_end_is_the_approved_value():
 
 @pytest.mark.parametrize("satellite", ["N20", "N21"])
 def test_product_switches_after_sp_end(satellite):
-    assert product_for(satellite, date(2023, 1, 1)) == "SP"
-    assert product_for(satellite, SP_END) == "SP"
-    assert product_for(satellite, date(2026, 8, 1)) == "NRT"
+    assert product_for(satellite, date(2023, 1, 1), SPE) == "SP"
+    assert product_for(satellite, SP_END, SPE) == "SP"
+    assert product_for(satellite, date(2026, 8, 1), SPE) == "NRT"
     number = satellite[1:]
-    assert source_id_for(satellite, SP_END) == f"VIIRS_NOAA{number}_SP"
-    assert source_id_for(satellite, date(2026, 8, 1)) == f"VIIRS_NOAA{number}_NRT"
+    assert source_id_for(satellite, SP_END, SPE) == f"VIIRS_NOAA{number}_SP"
+    assert source_id_for(satellite, date(2026, 8, 1), SPE) == f"VIIRS_NOAA{number}_NRT"
 
 
 def test_sp_end_is_per_satellite():
@@ -402,34 +403,50 @@ def test_sp_end_is_per_satellite():
     assert (product_for("N20", day, sp_end), product_for("N21", day, sp_end)) == ("NRT", "SP")
 
 
+def test_sp_end_has_no_default():
+    """A mode must pass the configured SP_END; the approved value is never used silently (review PR #84)."""
+    calls = [
+        lambda: product_for("N20", SP_END),
+        lambda: source_id_for("N20", SP_END),
+        lambda: segments("N20", SP_END, SP_END),
+        lambda: check_request("VIIRS_NOAA20_SP", SP_END, 1),
+        lambda: apply_precedence([]),
+    ]
+    for call in calls:
+        with pytest.raises(TypeError, match="sp_end"):
+            call()
+
+
 def test_product_for_rejects_bad_input():
     with pytest.raises(ValueError, match="unknown satellite"):
-        product_for("NPP", SP_END)
+        product_for("NPP", SP_END, SPE)
     with pytest.raises(ValueError, match="no SP_END"):
         product_for("N21", SP_END, {"N20": SP_END})
     with pytest.raises(ValueError, match="must be a date"):
-        product_for("N20", datetime(2026, 7, 31, tzinfo=UTC))
+        product_for("N20", datetime(2026, 7, 31, tzinfo=UTC), SPE)
 
 
 def test_segments_split_at_sp_end():
-    assert segments("N20", date(2026, 7, 20), date(2026, 8, 5)) == (
+    assert segments("N20", date(2026, 7, 20), date(2026, 8, 5), SPE) == (
         Segment("VIIRS_NOAA20_SP", "SP", date(2026, 7, 20), SP_END),
         Segment("VIIRS_NOAA20_NRT", "NRT", date(2026, 8, 1), date(2026, 8, 5)),
     )
-    assert segments("N21", date(2023, 3, 1), date(2023, 3, 5)) == (
+    assert segments("N21", date(2023, 3, 1), date(2023, 3, 5), SPE) == (
         Segment("VIIRS_NOAA21_SP", "SP", date(2023, 3, 1), date(2023, 3, 5)),
     )
-    assert segments("N21", date(2026, 8, 1), date(2026, 8, 1)) == (
+    assert segments("N21", date(2026, 8, 1), date(2026, 8, 1), SPE) == (
         Segment("VIIRS_NOAA21_NRT", "NRT", date(2026, 8, 1), date(2026, 8, 1)),
     )
-    assert segments("N20", SP_END, SP_END) == (Segment("VIIRS_NOAA20_SP", "SP", SP_END, SP_END),)
+    assert segments("N20", SP_END, SP_END, SPE) == (
+        Segment("VIIRS_NOAA20_SP", "SP", SP_END, SP_END),
+    )
     with pytest.raises(ValueError, match="before first"):
-        segments("N20", date(2026, 8, 2), date(2026, 8, 1))
+        segments("N20", date(2026, 8, 2), date(2026, 8, 1), SPE)
 
 
 def test_segments_cover_every_date_once():
     first, last = date(2026, 7, 1), date(2026, 8, 31)
-    parts = segments("N20", first, last)
+    parts = segments("N20", first, last, SPE)
     days = [
         (part.processing_level, part.first.toordinal() + k)
         for part in parts
@@ -437,13 +454,13 @@ def test_segments_cover_every_date_once():
     ]
     assert [d for _level, d in days] == list(range(first.toordinal(), last.toordinal() + 1))
     for level, ordinal in days:
-        assert level == product_for("N20", date.fromordinal(ordinal))
+        assert level == product_for("N20", date.fromordinal(ordinal), SPE)
 
 
 def test_check_request_accepts_windows_inside_their_product():
-    check_request("VIIRS_NOAA20_SP", date(2026, 7, 27), 5)  # ends on SP_END
-    check_request("VIIRS_NOAA21_NRT", date(2026, 8, 1), 5)  # starts the day after
-    check_request("VIIRS_NOAA20_NRT", date(2026, 12, 9), 2)  # a normal poll
+    check_request("VIIRS_NOAA20_SP", date(2026, 7, 27), 5, SPE)  # ends on SP_END
+    check_request("VIIRS_NOAA21_NRT", date(2026, 8, 1), 5, SPE)  # starts the day after
+    check_request("VIIRS_NOAA20_NRT", date(2026, 12, 9), 2, SPE)  # a normal poll
 
 
 @pytest.mark.parametrize(
@@ -457,15 +474,15 @@ def test_check_request_accepts_windows_inside_their_product():
 )
 def test_check_request_refuses_windows_that_mix_products(source_id, start, days):
     with pytest.raises(PrecedenceError, match="HD-10"):
-        check_request(source_id, start, days)
+        check_request(source_id, start, days, SPE)
 
 
 def test_check_request_rejects_bad_arguments():
     with pytest.raises(ValueError, match="unknown source_id"):
-        check_request("VIIRS_SNPP_SP", SP_END, 1)
+        check_request("VIIRS_SNPP_SP", SP_END, 1, SPE)
     for days in (0, -1, True, 1.5):
         with pytest.raises(ValueError, match="window_days"):
-            check_request("VIIRS_NOAA20_SP", date(2026, 7, 1), days)
+            check_request("VIIRS_NOAA20_SP", date(2026, 7, 1), days, SPE)
 
 
 def _mixed_events() -> list[dict]:
@@ -482,7 +499,7 @@ def _mixed_events() -> list[dict]:
 
 def test_precedence_keeps_one_product_per_satellite_and_date():
     events = _mixed_events()
-    result = apply_precedence(events)
+    result = apply_precedence(events, SPE)
     assert len(result.kept) + len(result.superseded) == len(events)
     products = {}
     for event in result.kept:
@@ -500,16 +517,16 @@ def test_precedence_keeps_one_product_per_satellite_and_date():
 
 def test_precedence_keeps_input_order_and_nothing_else_in_a_normal_run():
     events = [make_event(), make_event(acq_time="1745"), make_event(acq_date="2023-01-03")]
-    result = apply_precedence(events)
+    result = apply_precedence(events, SPE)
     assert result.kept == tuple(events) and result.superseded == ()
 
 
 def test_property_precedence_does_not_depend_on_input_order():
     events = _mixed_events()
-    baseline = apply_precedence(events)
+    baseline = apply_precedence(events, SPE)
     kept_ids = {e["detection_id"] for e in baseline.kept}
     for i in range(SHUFFLES):
-        result = apply_precedence(shuffled(events, SEED + i))
+        result = apply_precedence(shuffled(events, SEED + i), SPE)
         assert {e["detection_id"] for e in result.kept} == kept_ids
         assert sorted(e["detection_id"] for e in result.superseded) == sorted(
             e["detection_id"] for e in baseline.superseded
@@ -524,7 +541,7 @@ def test_precedence_then_dedup_is_order_free():
     ]
 
     def pipeline(items: list[dict]) -> set[str]:
-        kept = apply_precedence(items).kept
+        kept = apply_precedence(items, SPE).kept
         per_file: dict[str, list[dict]] = {}
         for event in kept:
             per_file.setdefault(event["source_file"], []).append(event)
