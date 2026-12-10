@@ -22,6 +22,8 @@ log = logging.getLogger(__name__)
 class TransformResult:
     rows_read: int  # data rows of the file = len(events) + len(rejected)
     events: tuple[dict, ...]
+    # Source line of each event (header = line 1): S5 keeps the first row of the file on a full tie.
+    event_line_nos: tuple[int, ...]
     rejected: tuple[RejectedRow, ...]
     rejected_path: Path | None  # file in the rejected store; None when nothing was rejected
 
@@ -55,6 +57,7 @@ def transform_file(
         "ingest_run_id": run_id,
     }
     events: list[dict] = []
+    event_line_nos: list[int] = []
     rejected: list[RejectedRow] = []
     for row in file.rows:
         try:
@@ -85,9 +88,11 @@ def transform_file(
             )
         else:
             events.append(event)
+            event_line_nos.append(row.line_no)
     result = TransformResult(
         rows_read=len(file.rows),
         events=tuple(events),
+        event_line_nos=tuple(event_line_nos),
         rejected=tuple(rejected),
         rejected_path=rejected_store.write(run_id, rejected),
     )
