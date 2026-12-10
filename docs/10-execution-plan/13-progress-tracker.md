@@ -29,14 +29,14 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
 | Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 5 / 5 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **20 / 20 / 31** |
-| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
+| Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 1 / 1 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **8 / 8 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 6 / 6 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **14 / 14 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 3 / 3 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **11 / 11 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 5 / 5 / 18 | 9 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **57 / 57 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 6 / 6 / 18 | 9 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **58 / 58 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
-Menunggu persetujuan manusia: B-P5-001.
+Menunggu persetujuan manusia: tidak ada.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -129,7 +129,7 @@ Menunggu persetujuan manusia: B-P5-001.
 
 ### P5 — ETL & Cassandra Implementation
 
-- [x] **B-P5-001** Implementasi skema CQL v1 + migrasi · R2 · bukti: db/migrations/0001_schema_v1.cql, db/scripts/migrate.sh (apply 2x OK, 2026-12-08) · disetujui: —
+- [x] **B-P5-001** Implementasi skema CQL v1 + migrasi · R2 · bukti: PR #68: db/migrations/0001_schema_v1.cql, db/scripts/migrate.sh (apply 2x OK, 2026-12-08) · disetujui: Zita (R3), 2026-12-10, approve PR #68 di GitHub; dicatat Zita (R3); setelah uji ulang apply 2× dan skema = spesifikasi (10 tabel, 132 kolom)
 - [ ] **B-P5-002** Writer adapter Cassandra (idempoten) · R2 · bukti: — · disetujui: —
 - [ ] **B-P5-003** Builder read model/agregat · R2 · bukti: — · disetujui: —
 - [ ] **B-P5-004** Tabel run log & checkpoint + writer · R2 · bukti: — · disetujui: —
