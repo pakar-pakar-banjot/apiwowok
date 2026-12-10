@@ -28,15 +28,15 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
-| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 4 / 4 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **19 / 19 / 31** |
+| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 4 / 5 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **19 / 20 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 6 / 6 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **14 / 14 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 3 / 3 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **11 / 11 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 4 / 4 / 18 | 9 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **56 / 56 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 4 / 5 / 18 | 9 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **56 / 57 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
-Menunggu persetujuan manusia: tidak ada.
+Menunggu persetujuan manusia: A-P5-005.
 <!-- progress:summary:end -->
 
 ## Gerbang
@@ -86,7 +86,7 @@ Menunggu persetujuan manusia: tidak ada.
 - [x] **A-P5-002** Parsing & validasi + rejected records · R1 · bukti: PR #79: pipeline/src/nusafire_pipeline/validate/ + transform.py; 14 aturan DQ S3/S4 punya test positif dan negatif (pipeline/tests/test_dq_rules.py), DQ-08 diuji di A-P5-005 dan DQ-12 di A-P5-006/007 (keputusan Lanang 2026-12-09); pytest 364 passed; 2026-12-09 · disetujui: Zita (R3), 2026-12-09, approve PR #79 di GitHub; dicatat Lanang (R1); pengecualian DQ-08/DQ-12 diterima, DQ-12 perlu masuk kriteria A-P5-006/007 (koordinator)
 - [x] **A-P5-003** Normalisasi waktu & atribut · R1 · bukti: PR #81: pipeline/src/nusafire_pipeline/normalize/ (pad acq_time + UTC, tanggal lokal dari zona provinsi, jendela UTC tanggal lokal, tanggal lokal tersentuh jendela UTC untuk S7, produk source_id, confidence_class; aturan per baris tetap di canonical_event); test malam lintas tanggal WIB/WITA/WIT lulus di pipeline/tests/test_normalize.py (setiap menit satu hari per zona, akhir bulan/tahun/kabisat, jalur S4 validate_row, deteksi malam golden data nyata); uji sabotase offset WIT/zona provinsi/tanpa offset → 15/12/53 test gagal; pytest 531 passed + 3 skipped (snapshot BIG lokal tidak ada); 2026-12-09 · disetujui: Zita (R3), 2026-12-10, approve PR #81 di GitHub (00.41 WIB); dicatat Lanang (R1); temuan MINOR: API normalize wajib dipakai A-P5-006/007 agar tidak jadi kode mati
 - [x] **A-P5-004** Pengayaan spasial (provinsi, status luar provinsi) · R1 · bukti: PR #80, branch a/A-P5-004-spatial-enrichment: pipeline/src/nusafire_pipeline/region.py (loader snapshot BIG + SHA-256, point-in-polygon, pemisahan INSIDE/OUTSIDE); golden 26 kasus fixture cocok dengan coord_assign Fase 1 (selisih 0, test_real_snapshot_* butuh DATA_DIR lokal, dilewati di CI) dan compare_coord_assign.py 2.555.369 koordinat selisih provinsi 0 dan jumlah poligon 0; perbaikan review Zita (R3) di PR #80: locate(latitude, longitude) sesuai RegionLookup A-P5-002, test integrasi transform_file + BoundaryIndex (jalan di CI) dan golden lewat S4, uji mutasi urutan lama → 7 test gagal; pytest 398 passed dengan snapshot lokal, 395 passed + 3 skipped tanpa snapshot; 2026-12-09 · disetujui: Zita (R3), 2026-12-09, WA pukul 22.54; dicatat Lanang (R1)
-- [ ] **A-P5-005** Deduplikasi & identitas deteksi · R1 · bukti: — · disetujui: —
+- [x] **A-P5-005** Deduplikasi & identitas deteksi · R1 · bukti: branch a/A-P5-005-detection-dedup-identity: pipeline/src/nusafire_pipeline/dedup/ (S5 DQ-08 + presedensi SP>NRT HD-10/ETL-02); dua run dengan urutan baris berbeda (S4 lalu S5) dan 50 pengacakan ber-seed (sintetis + 26 event golden) memberi set detection_id identik (pipeline/tests/test_dedup.py, 40 passed); pytest 571 passed, 3 skipped; 2026-12-10 · disetujui: —
 - [ ] **A-P5-006** Mode backfill (checkpoint, resume, run log) · R1 · bukti: — · disetujui: —
 - [ ] **A-P5-007** Mode incremental NRT (polling) · R1 · bukti: — · disetujui: —
 - [ ] **A-P5-008** Test ETL + harness idempotensi · R1 · bukti: — · disetujui: —
