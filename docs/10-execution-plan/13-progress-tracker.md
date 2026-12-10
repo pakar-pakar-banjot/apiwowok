@@ -28,12 +28,12 @@ Format sel: **disetujui (Done) / dicentang / total**. Diperbarui otomatis oleh `
 
 | Bagian | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | Semua |
 |---|---|---|---|---|---|---|---|---|---|
-| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 4 / 4 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **19 / 19 / 31** |
+| Role A (R1) | 10 / 10 / 10 | 1 / 1 / 1 | 2 / 2 / 2 | 2 / 2 / 2 | 5 / 5 / 10 | · | 0 / 0 / 4 | 0 / 0 / 2 | **20 / 20 / 31** |
 | Role B (R2) | 1 / 1 / 1 | 1 / 1 / 1 | 4 / 4 / 4 | 1 / 1 / 2 | 0 / 0 / 7 | · | 0 / 0 / 4 | 0 / 0 / 1 | **7 / 7 / 20** |
 | Role C (R3) | 1 / 1 / 1 | 1 / 1 / 1 | 3 / 3 / 3 | 3 / 3 / 3 | · | 6 / 6 / 10 | 0 / 0 / 5 | 0 / 0 / 2 | **14 / 14 / 25** |
 | Role D (R4) | 1 / 1 / 1 | 3 / 3 / 3 | 1 / 1 / 1 | 3 / 3 / 3 | · | 3 / 3 / 9 | 0 / 0 / 3 | 0 / 0 / 3 | **11 / 11 / 23** |
 | Koordinator integrasi (tugas X-) | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 2 | 0 / 0 / 2 | **5 / 5 / 11** |
-| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 4 / 4 / 18 | 9 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **56 / 56 / 110** |
+| **Tim** | 15 / 15 / 15 | 7 / 7 / 7 | 11 / 11 / 11 | 10 / 10 / 11 | 5 / 5 / 18 | 9 / 9 / 20 | 0 / 0 / 18 | 0 / 0 / 10 | **57 / 57 / 110** |
 
 Gerbang disetujui: GATE-EP, GATE-G1, GATE-G2, GATE-G3, GATE-G4.
 Menunggu persetujuan manusia: tidak ada.
@@ -90,7 +90,7 @@ Menunggu persetujuan manusia: tidak ada.
 - [ ] **A-P5-006** Mode backfill (checkpoint, resume, run log) · R1 · bukti: — · disetujui: —
 - [ ] **A-P5-007** Mode incremental NRT (polling) · R1 · bukti: — · disetujui: —
 - [ ] **A-P5-008** Test ETL + harness idempotensi · R1 · bukti: — · disetujui: —
-- [ ] **A-P5-009** Publikasi batas provinsi tersederhanakan untuk web · R1 · bukti: — · disetujui: —
+- [x] **A-P5-009** Publikasi batas provinsi tersederhanakan untuk web · R1 · bukti: PR #83, branch a/A-P5-009-simplified-province-boundaries: skrip build + cek + web_boundaries.py + README di pipeline/resources/boundaries/; GeoJSON TIDAK di-commit (HD-08, lisensi BIG UNKNOWN, repo publik; .gitignore di folder itu) dan dibangun lokal dari snapshot BIG ber-checksum; build lokal → check_province_boundaries.py: 38 fitur = 38 provinsi, 476.220 byte (batas NFR-07 2 MB, ASSUMPTION) dan 105.849 byte gzip (batas 600 KB), RESULT OK, SHA-256 1b390682a523 identik pada dua build; raster cocok dengan region.locate di 31.508.460 sel (0 beda); test sintetis jalan di CI, test berkas nyata di-skip tanpa berkas; riwayat PR #83 ditulis ulang tanpa GeoJSON atas izin Lanang (R1, admin) 2026-12-10; 2026-12-10 · disetujui: Zita (R3), 2026-12-10, approve PR #83 di GitHub; dicatat Lanang (R1)
 - [ ] **A-P5-010** Dokumentasi pipeline · R1 · bukti: — · disetujui: —
 
 ### P7 — Integration, Testing & Experiments
