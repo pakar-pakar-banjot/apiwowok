@@ -45,7 +45,7 @@ PROVENANCE = {
 POSITIVE, NEGATIVE = "positive", "negative"
 ALL_DQ_RULES = {f"DQ-{n:02d}" for n in range(1, 16)} | {"DQ-07b"}
 OTHER_STAGE = {
-    "DQ-08": "S5 dedup inside one file (dedup.py)",
+    "DQ-08": "S5 dedup inside one file (dedup/duplicates.py)",
     "DQ-12": "S7 coverage per (satellite, UTC date), ETL-10",
 }
 NUMERIC_COLUMNS = ("latitude", "longitude", "bright_ti4", "bright_ti5", "scan", "track", "frp")
