@@ -129,7 +129,7 @@ Menunggu persetujuan manusia: tidak ada.
 
 ### P5 — ETL & Cassandra Implementation
 
-- [ ] **B-P5-001** Implementasi skema CQL v1 + migrasi · R2 · bukti: — · disetujui: —
+- [x] **B-P5-001** Implementasi skema CQL v1 + migrasi · R2 · bukti: PR #68: db/migrations/0001_schema_v1.cql, db/scripts/migrate.sh (apply 2x OK, 2026-12-08) · disetujui: Zita (R3), 2026-12-10, approve PR #68 di GitHub; dicatat Zita (R3); setelah uji ulang apply 2× dan skema = spesifikasi (10 tabel, 132 kolom)
 - [ ] **B-P5-002** Writer adapter Cassandra (idempoten) · R2 · bukti: — · disetujui: —
 - [ ] **B-P5-003** Builder read model/agregat · R2 · bukti: — · disetujui: —
 - [ ] **B-P5-004** Tabel run log & checkpoint + writer · R2 · bukti: — · disetujui: —

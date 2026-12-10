@@ -17,6 +17,8 @@ Konfigurasi Cassandra single-node untuk pengembangan lokal dan integrasi awal la
 - `db/docker/init-dev-keyspace.cql` — Inisialisasi keyspace dev (`nusafire_dev`) secara idempoten. Dijalankan otomatis oleh service `db-init` di compose root.
 - `db/scripts/wait-for-cassandra.sh` — Skrip readiness; melakukan polling `cqlsh -e 'describe keyspaces'` dan keluar dengan kode `0` jika siap sebelum timeout (default `180` detik).
 - `db/scripts/init-dev-keyspace.sh` — Menjalankan `wait-for-cassandra.sh` lalu menerapkan `init-dev-keyspace.cql` (cadangan manual; biasanya tidak perlu karena `db-init`).
+- `db/migrations/0001_schema_v1.cql` — Migrasi skema Cassandra v1 yang disetujui G3 (identik dengan `docs/03-specs/database/schema-v1.cql`, idempoten `IF NOT EXISTS`).
+- `db/scripts/migrate.sh` — Menjalankan seluruh file migrasi `db/migrations/*.cql` secara berurutan dan idempoten terhadap `CASSANDRA_KEYSPACE` (default: `nusafire_dev`). Keyspace selain `nusafire_dev` tidak dibuat otomatis oleh skrip ini. Skrip ini memakai `docker exec` untuk dev lokal; deployment cloud (`C-P7-002`) memerlukan varian `cqlsh <host>`.
 
 ## 3. Cara Menjalankan & Verifikasi
 
@@ -26,13 +28,16 @@ Cassandra dev **hanya** dijalankan lewat `docker-compose.yml` di root repository
 # 1. Jalankan Cassandra saja (+ keyspace dev lewat db-init); tanpa api/web
 docker compose up -d --wait cassandra db-init
 
-# 2. (Opsional) Tunggu siap dari skrip/CI (exit 0)
+# 2. Terapkan migrasi skema v1 (idempoten, aman dijalankan berulang)
+./db/scripts/migrate.sh
+
+# 3. (Opsional) Tunggu siap dari skrip/CI (exit 0)
 ./db/scripts/wait-for-cassandra.sh
 
-# 3. Verifikasi langsung dengan cqlsh
-docker compose exec cassandra cqlsh -e "describe keyspaces"
+# 4. Verifikasi langsung dengan cqlsh
+docker compose exec cassandra cqlsh -e "USE nusafire_dev; DESCRIBE TABLES;"
 
-# 4. Hentikan container. Data TETAP ada di volume.
+# 5. Hentikan container. Data TETAP ada di volume.
 docker compose down
 ```
 
