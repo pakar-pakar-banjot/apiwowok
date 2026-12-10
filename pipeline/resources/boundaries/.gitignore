@@ -1,0 +1,5 @@
+# Geometri turunan BIG tidak di-commit sampai lisensi BIG terkonfirmasi (HD-08). Repo ini publik:
+# commit = distribusi. Berkas dibuat lokal dengan pipeline/scripts/build_province_boundaries.py (README.md §5).
+*.geojson
+*.topojson
+*.topo.json
