@@ -19,13 +19,19 @@ const SELECTED_STYLE: PathOptions = {
 };
 
 /** Arahkan peta ke provinsi terpilih; dilewati bila peta belum punya ukuran (mis. di test). */
-function FitToProvince({ feature }: { feature: BoundaryFeature | undefined }) {
+function FitToProvince({
+  feature,
+  enabled,
+}: {
+  feature: BoundaryFeature | undefined;
+  enabled: boolean;
+}) {
   const map = useMap();
   useEffect(() => {
-    if (!feature || map.getSize().x === 0) return;
+    if (!enabled || !feature || map.getSize().x === 0) return;
     const bounds = L.geoJSON(feature as never).getBounds();
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24] });
-  }, [feature, map]);
+  }, [feature, enabled, map]);
   return null;
 }
 
@@ -33,9 +39,12 @@ function FitToProvince({ feature }: { feature: BoundaryFeature | undefined }) {
 export default function BoundaryLayer({
   boundaries,
   selected,
+  fitToProvince = true,
 }: {
   boundaries: Boundaries;
   selected: string | null;
+  /** Mengarahkan ke provinsi hanya bila tidak ada titik untuk diarahi (kosong atau galat); selama memuat atau bila ada titik, DetectionLayer yang mengarahkan. */
+  fitToProvince?: boolean;
 }) {
   const feature = boundaries.features.find((f) => f.properties.province_code === selected);
   return (
@@ -49,7 +58,7 @@ export default function BoundaryLayer({
             : BASE_STYLE
         }
       />
-      <FitToProvince feature={feature} />
+      <FitToProvince feature={feature} enabled={fitToProvince} />
     </>
   );
 }

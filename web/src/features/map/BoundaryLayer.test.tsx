@@ -6,6 +6,7 @@ import App from '../../App';
 import type { DetectionCollection } from '../../api/types';
 import { examplesFor, getOperation } from '../../mocks/contract';
 import { server } from '../../mocks/server';
+import { metaExample } from '../../test/fixtures';
 import { parseBoundaries } from './boundaries';
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
@@ -151,6 +152,24 @@ describe('lapisan batas provinsi (D-P6-004)', () => {
       await within(region).findByText(/Versi batas pada garis peta \(BIG-lama\)/),
     ).toBeVisible();
     expect(region).toHaveTextContent(detections.boundary_version);
+  });
+
+  it('tampilan nasional: versi garis dibandingkan dengan versi dari getMeta', async () => {
+    serveBoundaries(boundaries('BIG-lama'));
+    renderDashboard('/');
+    const region = await mapPanel();
+    expect(
+      await within(region).findByText(/Versi batas pada garis peta \(BIG-lama\)/),
+    ).toBeVisible();
+    expect(region).toHaveTextContent(metaExample().boundary_version);
+  });
+
+  it('tampilan nasional dengan versi sama dengan getMeta: tanpa pemberitahuan versi', async () => {
+    serveBoundaries(boundaries(metaExample().boundary_version));
+    renderDashboard('/');
+    const region = await mapPanel();
+    await waitFor(() => expect(within(region).getByText(ATTRIBUTION)).toBeInTheDocument());
+    expect(within(region).queryByText(/Versi batas pada garis peta/)).not.toBeInTheDocument();
   });
 
   it('versi sama: tidak ada pemberitahuan versi', async () => {

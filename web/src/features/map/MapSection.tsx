@@ -28,19 +28,21 @@ function BoundaryNotes({
   boundaries: BoundariesState;
   dataBoundaryVersion?: string;
 }) {
+  const meta = useMeta();
   if (boundaries.status === 'loading') return null;
   if (boundaries.status === 'unavailable') {
     return <p className="map-note">{BOUNDARY_UNAVAILABLE}</p>;
   }
   const { attribution, boundary_version: version } = boundaries.data;
+  // Pembanding: versi dari data titik bila ada; bila tidak (tampilan nasional), versi dari getMeta.
+  const compareWith = dataBoundaryVersion ?? meta.boundary_version;
   return (
     <div className="map-note">
       {attribution && <p>{attribution}</p>}
       <p>{BOUNDARY_APPROXIMATE}</p>
-      {dataBoundaryVersion && version && dataBoundaryVersion !== version && (
+      {version && compareWith !== version && (
         <p>
-          Versi batas pada garis peta ({version}) berbeda dari versi batas data (
-          {dataBoundaryVersion}).
+          Versi batas pada garis peta ({version}) berbeda dari versi batas data ({compareWith}).
         </p>
       )}
     </div>
@@ -222,7 +224,14 @@ function ProvinceMap({ province, boundaries }: { province: string; boundaries: B
       )}
       <BaseMap>
         {boundaries.status === 'ready' && (
-          <BoundaryLayer boundaries={boundaries.data} selected={province} />
+          <BoundaryLayer
+            boundaries={boundaries.data}
+            selected={province}
+            fitToProvince={
+              result.status === 'error' ||
+              (result.status === 'success' && result.data.features.length === 0)
+            }
+          />
         )}
         {result.status === 'success' && <DetectionLayer data={result.data} />}
       </BaseMap>
