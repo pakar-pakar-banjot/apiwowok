@@ -1140,9 +1140,18 @@ t(
     inputs="Writer & run-log API dari B",
     outputs="pipeline/src/.../modes/backfill.py",
     files="pipeline/",
-    steps=["CLI", "Checkpoint per chunk tanggal", "Run log"],
+    steps=[
+        "CLI",
+        "Checkpoint per chunk tanggal",
+        "Run log",
+        "Lengkapi harness A-P5-008: I-3 agregat (B-P5-003), I-4 cakupan, skenario §10 (c) crash di S7",
+    ],
     spec="03-etl-spec.md",
-    ac="Backfill terputus dapat dilanjutkan tanpa duplikat.",
+    ac=(
+        "Backfill terputus dapat dilanjutkan tanpa duplikat. Harness idempotensi "
+        "(pipeline/tests/test_idempotency.py) membandingkan I-1…I-5 dan skenario §10 (a)–(d), "
+        "termasuk proses dihentikan di tengah S7, dan lulus (temuan review PR #85)."
+    ),
     verify="Test integrasi dengan Cassandra container",
     approval="Tidak",
 )
@@ -1342,7 +1351,11 @@ t(
     inputs="Hasil Fase 5",
     outputs="Keputusan G5",
     files="docs/STATUS.md",
-    steps=["Cek kriteria", "Putuskan kontingensi", "Catat"],
+    steps=[
+        "Cek kriteria (harness idempotensi: I-1…I-5 dan §10 a–d, termasuk I-3/I-4/(c) dari A-P5-006)",
+        "Putuskan kontingensi",
+        "Catat",
+    ],
     spec="Checklist G5",
     ac="Checklist G5 lengkap.",
     verify="Review manual",

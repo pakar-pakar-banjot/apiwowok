@@ -1096,9 +1096,9 @@ Kolom yang sama untuk semua tugas dan tidak diulang di detail: *files allowed to
 - **Dependensi:** A-P5-005 (Hard); B-P5-002 (Interface); B-P5-004 (Interface)
 - **Output:** pipeline/src/.../modes/backfill.py
 - **File dimiliki:** `pipeline/`
-- **Langkah:** CLI → Checkpoint per chunk tanggal → Run log
+- **Langkah:** CLI → Checkpoint per chunk tanggal → Run log → Lengkapi harness A-P5-008: I-3 agregat (B-P5-003), I-4 cakupan, skenario §10 (c) crash di S7
 - **Spesifikasi teknis:** 03-etl-spec.md
-- **Kriteria penerimaan:** Backfill terputus dapat dilanjutkan tanpa duplikat.
+- **Kriteria penerimaan:** Backfill terputus dapat dilanjutkan tanpa duplikat. Harness idempotensi (pipeline/tests/test_idempotency.py) membandingkan I-1…I-5 dan skenario §10 (a)–(d), termasuk proses dihentikan di tengah S7, dan lulus (temuan review PR #85).
 - **Verifikasi otomatis:** Test integrasi dengan Cassandra container
 - **Bukti test:** Output verifikasi di PR
 - **Persetujuan manusia:** Tidak
@@ -1336,7 +1336,7 @@ Kolom yang sama untuk semua tugas dan tidak diulang di detail: *files allowed to
 - **Dependensi:** A-P5-007 (Hard); A-P5-008 (Hard); B-P5-005 (Hard); B-P5-006 (Hard)
 - **Output:** Keputusan G5
 - **File dimiliki:** `docs/STATUS.md`
-- **Langkah:** Cek kriteria → Putuskan kontingensi → Catat
+- **Langkah:** Cek kriteria (harness idempotensi: I-1…I-5 dan §10 a–d, termasuk I-3/I-4/(c) dari A-P5-006) → Putuskan kontingensi → Catat
 - **Spesifikasi teknis:** Checklist G5
 - **Kriteria penerimaan:** Checklist G5 lengkap.
 - **Verifikasi otomatis:** Review manual
